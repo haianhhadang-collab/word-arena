@@ -10,8 +10,8 @@ android {
         applicationId "vn.edu.wordarena"
         minSdk 26
         targetSdk 36
-        versionCode 1
-        versionName "1.0"
+        versionCode 2
+        versionName "2.0"
     }
 
     buildTypes {
@@ -38,6 +38,7 @@ android {
 tasks.register("copyWww", Copy) {
     from(rootProject.file("../www")) {
         exclude "**/*.map"
+        exclude "v1/**"
     }
     into(layout.buildDirectory.dir("generated/wwwAssets/www"))
 }

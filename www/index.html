@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0C1024">
-<title>Word Arena – English for Kids</title>
+<title>Word Arena 2 – English for Kids</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Alegreya+Sans:ital,wght@0,500;0,700;0,800;1,500&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -28,6 +28,7 @@
     <h1 class="title">WORD ARENA</h1>
     <p class="tag">Spell words, bump bots, learn English<br><span class="vi">Nhặt chữ cái, ghép từ tiếng Anh, nghe đọc to</span></p>
     <button id="btn-single" class="mi sel"><b>Single player</b><small>You vs. bots · Chơi một mình</small></button>
+    <button id="btn-marathon" class="mi mar"><b>Marathon</b><small id="lbl-mar">Chơi lấy kỷ lục · không giới hạn</small></button>
     <button id="btn-multi" class="mi alt"><b>Multiplayer</b><small>Friends on other devices · Chơi nhiều máy</small></button>
     <div class="sep"></div>
     <div class="opt"><span>Words <span class="vi">· Chủ đề</span></span>
@@ -35,11 +36,12 @@
     <div class="opt"><span>Level</span>
       <div class="stepper">
         <button id="btn-lv-down" class="icon-btn" aria-label="Previous level"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
-        <span id="lbl-level">Level 1</span>
+        <span class="lv-stack"><span id="lbl-level">Level 1</span><small id="lbl-theme"></small></span>
         <button id="btn-lv-up" class="icon-btn" aria-label="Next level"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       </div></div>
     <label class="opt">Name <span class="vi">· Tên của bé</span>
       <input id="in-name" maxlength="10" autocomplete="off" spellcheck="false"></label>
+    <div class="home-foot"><button id="btn-records" class="link-btn">Kỷ lục</button><a id="lnk-v1" class="link-btn" href="v1/index.html">Chơi bản cũ (v1)</a><span id="lbl-version" class="ver"></span></div>
   </div>
   <button id="btn-sound" class="frame-btn" aria-label="Sound">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10z"/><path class="w1" d="M16 9a4 4 0 0 1 0 6"/><path class="w2" d="M19 6a8 8 0 0 1 0 12"/><path class="x" d="M16 9l6 6M22 9l-6 6"/></svg>
@@ -52,6 +54,15 @@
     <div class="sheet-head rule"><h2>Word list <span class="vi">· Chọn chủ đề</span></h2>
       <button class="icon-btn" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div id="topic-grid" class="topic-grid"></div>
+  </div>
+</section>
+
+<!-- Kỷ lục -->
+<section id="scr-records" class="screen overlay">
+  <div class="sheet panel">
+    <div class="sheet-head rule"><h2>Records <span class="vi">· Kỷ lục</span></h2>
+      <button class="icon-btn" data-close="scr-records" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div id="rec-body"></div>
   </div>
 </section>
 
@@ -90,15 +101,22 @@
   <canvas id="cv"></canvas>
   <div class="hud goals panel-sm">
     <div class="lv rule" id="hud-level">Level 1</div>
-    <div class="meter-lbl"><span>Points</span><b id="hud-pts">0 / 12</b></div>
+    <div class="meter-lbl"><span id="hud-pts-lbl">Points</span><b id="hud-pts">0 / 12</b></div>
     <div class="meter"><i id="bar-pts"></i></div>
     <div class="meter-lbl"><span>Words</span><b id="hud-words" class="c">0 / 4</b></div>
     <div class="meter"><i id="bar-words" class="o"></i></div>
+    <div id="hud-time" class="hud-line hidden"></div>
+    <div id="hud-boss" class="hud-line hidden"></div>
+    <div id="hud-power" class="power t0"></div>
   </div>
   <div class="hud target panel-sm">
     <button id="btn-say" class="pic" aria-label="Hear the word"><span id="hud-pic"></span></button>
     <div class="slots-wrap"><div id="hud-slots" class="slots"></div><div id="hud-vi" class="vi-word"></div></div>
-    <div id="hud-mult" class="mult hidden">x2</div>
+  </div>
+  <button id="boss-word" class="hud boss-word panel-sm hidden" aria-label="Hear the boss word"></button>
+  <div id="dbg" class="hud dbg hidden">
+    <button data-d="pts">+50đ</button><button data-d="pts10">+10đ</button><button data-d="word">+1 từ</button><button data-d="hit">Bị đụng</button>
+    <button data-d="boss">Boss −1</button><button data-d="tp">Tới boss</button><button data-d="wave">Gọi boss</button><button data-d="speed">Tua ×10</button>
   </div>
   <div class="hud right">
     <div id="hud-board" class="board"></div>
@@ -124,9 +142,11 @@
     <div id="clear-stars" class="stars"></div>
     <h2 id="clear-title">Level 1 clear!</h2>
     <div class="stat-row">
-      <div class="stat b"><span>Points</span><b id="clear-pts">0</b></div>
+      <div class="stat b"><span id="clear-pts-lbl">Points</span><b id="clear-pts">0</b></div>
       <div class="stat o"><span>Words</span><b id="clear-words">0</b></div>
     </div>
+    <div id="clear-rec" class="rec-line"></div>
+    <div id="clear-bd"></div>
     <div id="clear-list" class="chips"></div>
     <div class="row center">
       <button id="btn-home" class="btn-ghost">Home</button>
@@ -138,6 +158,8 @@
 
 <script src="words.js"></script>
 <script src="lib/peerjs.min.js"></script>
+<script src="config.js"></script>
+<script src="maps.js"></script>
 <script src="world.js"></script>
 <script src="game.js"></script>
 </body>
