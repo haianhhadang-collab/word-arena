@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#E3EEFF">
+<title>Word Arena – English for Kids</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Màn hình chính -->
+<section id="scr-home" class="screen active">
+  <div class="home-left">
+    <div class="logo"><span class="t t1">W</span><span class="t t2">O</span><span class="t t3">R</span><span class="t t4">D</span></div>
+    <h1>Word Arena</h1>
+    <p class="tag">Catch letters, build English words, hear them read aloud.<br><span class="vi">Nhặt chữ cái, ghép từ tiếng Anh, nghe đọc to.</span></p>
+    <label class="field">Your name <span class="vi">· Tên của bé</span>
+      <input id="in-name" maxlength="10" autocomplete="off" spellcheck="false">
+    </label>
+  </div>
+  <div class="home-right">
+    <button id="btn-single" class="big blue">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg>
+      <span><b>Single player</b><small>You vs. bots · Chơi một mình</small></span>
+    </button>
+    <button id="btn-multi" class="big orange">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3.5"/><circle cx="17" cy="9" r="3"/><path d="M2 20c.8-3.5 3.3-5 6-5s5.2 1.5 6 5"/><path d="M14.5 15.2c.8-.2 1.6-.2 2.5-.2 2.4 0 4.3 1.4 5 4"/></svg>
+      <span><b>Multiplayer</b><small>Friends on other devices · Chơi nhiều máy</small></span>
+    </button>
+    <div class="row">
+      <button id="btn-topic" class="pill grow">Word list: <b id="lbl-topic">Animals</b></button>
+      <button id="btn-sound" class="pill sq" aria-label="Sound">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10z"/><path class="w1" d="M16 9a4 4 0 0 1 0 6"/><path class="w2" d="M19 6a8 8 0 0 1 0 12"/><path class="x" d="M16 9l6 6M22 9l-6 6"/></svg>
+      </button>
+    </div>
+    <div class="stepper">
+      <button id="btn-lv-down" class="icon-btn" aria-label="Previous level"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <span id="lbl-level">Level 1</span>
+      <button id="btn-lv-up" class="icon-btn" aria-label="Next level"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    </div>
+  </div>
+</section>
+
+<!-- Chọn chủ đề -->
+<section id="scr-topics" class="screen overlay">
+  <div class="sheet">
+    <div class="sheet-head"><h2>Choose a word list <span class="vi">· Chọn chủ đề</span></h2>
+      <button class="icon-btn" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div id="topic-grid" class="topic-grid"></div>
+  </div>
+</section>
+
+<!-- Phòng chơi nhiều người -->
+<section id="scr-lobby" class="screen">
+  <div class="lobby-left">
+    <button class="link-btn" id="btn-lobby-back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back</button>
+    <h2>Play together</h2>
+    <div id="lobby-choose">
+      <button id="btn-create" class="big blue small-h"><span><b>Create a room</b><small>Tạo phòng, đọc mã cho bạn</small></span></button>
+      <div class="join-row">
+        <label class="field grow">Join a room <span class="vi">· Nhập mã phòng</span>
+          <input id="in-code" maxlength="4" autocomplete="off" spellcheck="false" placeholder="CODE">
+        </label>
+        <button id="btn-join" class="btn-dark">Join</button>
+      </div>
+    </div>
+    <div id="lobby-room" class="hidden">
+      <div class="code-box"><div class="code-lbl">Room code — tell your friends</div><div id="code-tiles" class="code-tiles"></div></div>
+    </div>
+    <p id="lobby-status" class="status"></p>
+  </div>
+  <div class="lobby-right">
+    <h3 id="lobby-count">Players</h3>
+    <div id="lobby-players" class="players"></div>
+    <label class="check" id="row-bots"><input type="checkbox" id="chk-bots" checked> Add bots to the arena</label>
+    <button id="btn-start" class="big blue start hidden">Start game</button>
+    <p id="lobby-wait" class="status hidden">Waiting for the host to start… <span class="vi">Chờ chủ phòng bắt đầu</span></p>
+  </div>
+</section>
+
+<!-- Trong trận -->
+<section id="scr-game" class="screen">
+  <canvas id="cv"></canvas>
+  <div class="hud goals">
+    <div class="lv" id="hud-level">Level 1</div>
+    <div class="meter-lbl"><span>Points</span><span id="hud-pts">0 / 12</span></div>
+    <div class="meter"><i id="bar-pts"></i></div>
+    <div class="meter-lbl"><span>Words</span><span id="hud-words">0 / 4</span></div>
+    <div class="meter"><i id="bar-words" class="o"></i></div>
+  </div>
+  <div class="hud target">
+    <button id="btn-say" class="pic" aria-label="Hear the word"><span id="hud-pic"></span></button>
+    <div class="slots-wrap"><div id="hud-slots" class="slots"></div><div id="hud-vi" class="vi-word"></div></div>
+    <div id="hud-mult" class="mult hidden">x2</div>
+  </div>
+  <div class="hud right">
+    <div id="hud-board" class="board"></div>
+    <button id="btn-pause" class="icon-btn white" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
+  </div>
+  <div id="toast" class="toast hidden"></div>
+  <div id="pop" class="pop hidden"></div>
+  <div id="joy" class="joy hidden"><div id="joy-knob" class="knob"></div></div>
+</section>
+
+<!-- Tạm dừng -->
+<section id="scr-pause" class="screen overlay">
+  <div class="card">
+    <h2>Paused</h2>
+    <button id="btn-resume" class="big blue small-h center"><span><b>Resume</b></span></button>
+    <button id="btn-quit" class="pill">Home</button>
+  </div>
+</section>
+
+<!-- Qua màn -->
+<section id="scr-clear" class="screen overlay dark">
+  <div class="card wide">
+    <div id="clear-stars" class="stars"></div>
+    <h2 id="clear-title">Level 1 clear!</h2>
+    <div class="stat-row">
+      <div class="stat b"><span>Points</span><b id="clear-pts">0</b></div>
+      <div class="stat o"><span>Words</span><b id="clear-words">0</b></div>
+    </div>
+    <div id="clear-list" class="chips"></div>
+    <div class="row center">
+      <button id="btn-home" class="pill">Home</button>
+      <button id="btn-next" class="big blue small-h"><span><b>Next level</b></span></button>
+    </div>
+    <p id="clear-wait" class="status hidden">Waiting for the host… <span class="vi">Chờ chủ phòng</span></p>
+  </div>
+</section>
+
+<script src="words.js"></script>
+<script src="lib/peerjs.min.js"></script>
+<script src="world.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
