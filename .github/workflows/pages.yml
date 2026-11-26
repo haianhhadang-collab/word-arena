@@ -15,16 +15,21 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  deploy:
+  # tách làm hai job: build tải gói web lên, deploy chạy sau (cùng một job thì deploy hay đọc gói quá sớm và báo không thấy)
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
           path: www
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4
