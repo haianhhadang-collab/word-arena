@@ -4,9 +4,10 @@
   "use strict";
   var T = CFG.T, N = CFG.N;
   // Mã ô
-  var VOID = 0, FLOOR = 1, WALL = 2, FENCE = 3, HAZARD = 4, MUD = 5, ICE = 6, BRIDGE = 7, SPIKE = 8;
-  var SOLID = [0, 0, 1, 1, 1, 0, 0, 0, 0];
-  var WALK = [0, 1, 0, 0, 0, 1, 1, 1, 1];
+  // RAIL: hàng rào dựng ngay mép vực (nền vẫn là vực, nhưng chặn như hàng rào)
+  var VOID = 0, FLOOR = 1, WALL = 2, FENCE = 3, HAZARD = 4, MUD = 5, ICE = 6, BRIDGE = 7, SPIKE = 8, RAIL = 9;
+  var SOLID = [0, 0, 1, 1, 1, 0, 0, 0, 0, 1];
+  var WALK = [0, 1, 0, 0, 0, 1, 1, 1, 1, 0];
 
   // ---------- Chủ đề: bảng màu + tên ----------
   // floor/floor2: hai sắc mặt đất xen nhau; wall/wallTop: khối chắn; void/void2: vực (nước, dung nham, vực tối);
@@ -242,6 +243,41 @@
     m.reach = r.dist; m.reachCount = n;
   }
 
+  // Rào mép vực: mọi ô vực sát đất đi được thành hàng rào, chỉ chừa khoảng CFG.EDGE_OPEN (20%) mép hở
+  // thành từng khúc 3–6 ô. Không chừa khúc hở sát chỗ xuất phát hay dọc cầu.
+  function railEdges(m, g) {
+    var edge = [], isEdge = new Uint8Array(N * N), x, y, dx, dy, i;
+    function landAt(tx, ty) { var i2 = ty * N + tx; return tx >= 0 && ty >= 0 && tx < N && ty < N && WALK[m.tiles[i2]] && m.reach[i2] >= 0; }
+    for (y = 1; y < N - 1; y++) for (x = 1; x < N - 1; x++) {
+      if (m.tiles[y * N + x] !== VOID) continue;
+      for (dy = -1; dy <= 1; dy++) for (dx = -1; dx <= 1; dx++) if ((dx || dy) && landAt(x + dx, y + dy)) { isEdge[y * N + x] = 1; dy = dx = 2; }
+      if (isEdge[y * N + x]) edge.push(y * N + x);
+    }
+    function okGap(i3) {
+      var tx = i3 % N, ty = Math.floor(i3 / N);
+      if (Math.hypot(tx - m.spawn.tx, ty - m.spawn.ty) < 9) return false;
+      for (var yy = -1; yy <= 1; yy++) for (var xx = -1; xx <= 1; xx++) if (m.at(tx + xx, ty + yy) === BRIDGE) return false;
+      return true;
+    }
+    var open = new Uint8Array(N * N), nOpen = 0, want = Math.round(edge.length * CFG.EDGE_OPEN), tries = 0;
+    while (nOpen < want && tries++ < 4000) {
+      var s0 = edge[g.ri(0, edge.length - 1)];
+      if (open[s0] || !okGap(s0)) continue;
+      var len = g.ri(3, 6), q = [s0], got = 0;
+      while (q.length && got < len && nOpen < want) {
+        var c = q.shift(); if (open[c]) continue;
+        open[c] = 1; got++; nOpen++;
+        var cx = c % N, cy = Math.floor(c / N);
+        for (dy = -1; dy <= 1; dy++) for (dx = -1; dx <= 1; dx++) {
+          var ni = (cy + dy) * N + cx + dx;
+          if (isEdge[ni] && !open[ni] && okGap(ni)) q.push(ni);
+        }
+      }
+    }
+    for (i = 0; i < edge.length; i++) if (!open[edge[i]]) m.tiles[edge[i]] = RAIL;
+    m.edgeTiles = edge.length; m.edgeOpen = nOpen;
+  }
+
   function freeTile(m, g, test, tries) {
     for (var k = 0; k < (tries || 400); k++) {
       var x = g.ri(4, N - 5), y = g.ri(4, N - 5);
@@ -292,6 +328,7 @@
       for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) if (m.at(ix + dx, iy + dy) === VOID) { m.set(ix, iy, FLOOR); dy = dx = 2; }
     }
     prune(m);
+    railEdges(m, g);
     // bẫy: sấm sét, lốc xoáy (vật thể), gai (ô)
     var tw = m.trapsWant || {};
     var k2;
@@ -313,7 +350,7 @@
 
   window.Maps = {
     make: make, THEMES: THEMES, ORDER: ORDER, rng: rng,
-    VOID: VOID, FLOOR: FLOOR, WALL: WALL, FENCE: FENCE, HAZARD: HAZARD, MUD: MUD, ICE: ICE, BRIDGE: BRIDGE, SPIKE: SPIKE,
+    VOID: VOID, FLOOR: FLOOR, WALL: WALL, FENCE: FENCE, RAIL: RAIL, HAZARD: HAZARD, MUD: MUD, ICE: ICE, BRIDGE: BRIDGE, SPIKE: SPIKE,
     SOLID: SOLID, WALK: WALK
   };
 })();

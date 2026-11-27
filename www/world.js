@@ -9,7 +9,7 @@
   var BOT_NAMES = ["Leo", "Mia", "Ben", "Zoe", "Max", "Lily", "Sam", "Ava", "Tom", "Ella", "Jack", "Ruby", "Finn", "Nora", "Kai", "Ivy", "Dan", "Amy", "Ted", "Eva"];
   var COLORS = ["#2B6CEE", "#E0582B", "#2FB67C", "#E64C93", "#8B5CF6", "#E5A50A", "#0EA5A4", "#F07B22", "#5B6B8C", "#C0392B"];
   var ELEMENTS = ["wind", "sand", "mud", "water", "ice", "thunder", "fire"];
-  var PAD_KINDS = ["speed", "slow", "knock", "confuse", "p5", "p10", "x2", "x3", "chest"];
+  var PAD_KINDS = ["speed", "slow", "knock", "confuse", "p5", "p10", "x2", "x3", "chest", "magnet", "warp"];
 
   function rand(a, b) { return a + Math.random() * (b - a); }
   function randi(a, b) { return Math.floor(rand(a, b + 1)); }
@@ -278,8 +278,49 @@
       case "x2": case "x3":
         var m = p.k === "x2" ? 2 : 3; ev.pts = e.score * (m - 1); if (CFG.MULT_CAP) ev.pts = Math.min(ev.pts, CFG.MULT_CAP); this.gain(e, ev.pts, "pad"); break;
       case "chest": this.openChest(e, ev); break;
+      case "magnet": e.fx.magnet = CFG.MAGNET.time; break;
+      case "warp": this.warp(e, ev); break;
     }
     this.emit(ev);
+  };
+  // Nam châm: mỗi lúc hút một chữ bé đang cần (gần nhất trong tầm) và mọi chữ boss nhả ra trong tầm
+  World.prototype.stepMagnet = function (e, dt) {
+    if (!(e.fx.magnet > 0)) return;
+    var R = CFG.MAGNET.r * T, step = CFG.MAGNET.speed * T * dt, n = this.need(e), best = null, bd = R, i, l, d;
+    function pull(l, d) { var k = Math.min(1, step / Math.max(d, 1)); l.x += (e.x - l.x) * k; l.y += (e.y - l.y) * k; }
+    for (i = 0; i < this.letters.length; i++) {
+      l = this.letters[i]; d = Math.hypot(l.x - e.x, l.y - e.y);
+      if (d > R) continue;
+      if (l.b) { pull(l, d); continue; }
+      if (l.ch === n && d < bd) { bd = d; best = l; }
+    }
+    if (best) pull(best, bd);
+  };
+  // Dịch chuyển: tới cạnh chữ bé đang cần (ưu tiên chữ cách xa hơn 3 ô, gần nhất trong số đó)
+  World.prototype.warp = function (e, ev) {
+    var n = this.need(e), best = null, bd = 1e9, near = null, nd = 1e9, i, l, d;
+    for (i = 0; i < this.letters.length; i++) {
+      l = this.letters[i]; if (l.b || l.ch !== n) continue;
+      d = Math.hypot(l.x - e.x, l.y - e.y);
+      if (d > CFG.WARP.min * T && d < bd) { bd = d; best = l; }
+      if (d < nd) { nd = d; near = l; }
+    }
+    l = best || near; if (!l) return;
+    var lx = Math.floor(l.x / T), ly = Math.floor(l.y / T), spot = null, m = this.map;
+    for (var r = 1; r <= 3 && !spot; r++) {
+      var opts = [];
+      for (var y = ly - r; y <= ly + r; y++) for (var x = lx - r; x <= lx + r; x++) {
+        if (Math.max(Math.abs(x - lx), Math.abs(y - ly)) !== r) continue;
+        if (!this.walkTile(x, y) || m.at(x, y) === M.MUD || m.reach[y * N + x] < 0 || this.nearVoid(x, y, 1)) continue;
+        opts.push(center(x, y));
+      }
+      if (opts.length) spot = pick(opts);
+    }
+    if (!spot) return;
+    ev.fx0 = Math.round(e.x); ev.fy0 = Math.round(e.y); ev.ch = n;
+    e.x = spot.x; e.y = spot.y; e.vx = e.vy = e.kx = e.ky = 0;
+    e.inv = Math.max(e.inv || 0, CFG.WARP.inv);
+    ev.x2 = Math.round(e.x); ev.y2 = Math.round(e.y);
   };
   World.prototype.openChest = function (e, ev) {
     var C = CFG.CHEST, r = Math.random();
@@ -342,13 +383,13 @@
     var tx = Math.floor(e.x / T), ty = Math.floor(e.y / T);
     if (!m.walk(tx, ty)) { ai.path = null; return; }
     var bfs = m.bfs(tx, ty, 34), dist = bfs.dist, target = -1, best = 1e9, i, d;
-    // 1) đuổi người chơi ở gần (tối đa 5 bot đuổi một người)
-    var hs = this.humans();
+    // 1) đuổi người chơi ở gần (mỗi màn tối đa LEVELS[].chasers bot đuổi một người, không quá 5)
+    var hs = this.humans(), maxCh = Math.min(CFG.BOT.maxChasers, this.L().chasers || CFG.BOT.maxChasers);
     for (i = 0; i < hs.length; i++) {
       var h = hs[i]; if (h.fall > 0) continue;
       if (Math.hypot(h.x - e.x, h.y - e.y) > CFG.BOT.chase * T) continue;
       var chasers = this.ents.filter(function (o) { return !o.human && o !== e && o.ai.chase === h.id; }).length;
-      if (chasers >= CFG.BOT.maxChasers) continue;
+      if (chasers >= maxCh) continue;
       var hi = Math.floor(h.y / T) * N + Math.floor(h.x / T);
       d = dist[hi]; if (d >= 0 && d < best) { best = d; target = hi; ai.chase = h.id; }
     }
@@ -748,6 +789,7 @@
         // rơi xuống vực (ô trống không rào)
         if (m.tileAt(e.x, e.y) === M.VOID) { e.fall = 0.01; e.vx = e.vy = 0; this.emit({ k: "fall", id: e.id, x: e.x, y: e.y }); continue; }
         this.stepHazards(e, dt, hz);
+        this.stepMagnet(e, dt);
         if (this.effTier(e) !== e.lastTier) { e.lastTier = this.effTier(e); }
         var tgt = this.targetTier(e); if (e.tier > tgt) e.tier = tgt; // điểm tụt (đẩy lùi tốn điểm) thì sức mạnh cũng tụt
         this.stepPowers(e, dt);
@@ -839,7 +881,7 @@
   function fxBits(e) {
     var f = e.fx, b = 0;
     if (f.speed > 0) b |= 1; if (f.slow > 0 || f.mud > 0) b |= 2; if (f.confuse > 0) b |= 4; if (f.freeze > 0) b |= 8;
-    if (f.stun > 0) b |= 16; if (f.blind > 0) b |= 32; if (f.star > 0) b |= 64; if (e.shieldReady) b |= 128;
+    if (f.stun > 0) b |= 16; if (f.blind > 0) b |= 32; if (f.star > 0) b |= 64; if (e.shieldReady) b |= 128; if (f.magnet > 0) b |= 256;
     return b;
   }
   World.prototype.snapshot = function () {
@@ -876,9 +918,9 @@
   };
   // trạng thái hiệu ứng dùng chung cho máy chủ (fx) và máy khách (fxb)
   World.fxOf = function (e) {
-    if (e.fxb != null) { var b = e.fxb; return { speed: b & 1, slow: b & 2, confuse: b & 4, freeze: b & 8, stun: b & 16, blind: b & 32, star: b & 64, shield: b & 128 }; }
+    if (e.fxb != null) { var b = e.fxb; return { speed: b & 1, slow: b & 2, confuse: b & 4, freeze: b & 8, stun: b & 16, blind: b & 32, star: b & 64, shield: b & 128, magnet: b & 256 }; }
     var f = e.fx || {};
-    return { speed: f.speed > 0, slow: f.slow > 0 || f.mud > 0, confuse: f.confuse > 0, freeze: f.freeze > 0, stun: f.stun > 0, blind: f.blind > 0, star: f.star > 0, shield: e.shieldReady };
+    return { speed: f.speed > 0, slow: f.slow > 0 || f.mud > 0, confuse: f.confuse > 0, freeze: f.freeze > 0, stun: f.stun > 0, blind: f.blind > 0, star: f.star > 0, shield: e.shieldReady, magnet: f.magnet > 0 };
   };
   World.prototype.tierOf = function (e) { return e.tierE != null ? e.tierE : this.effTier(e); };
 

@@ -11,17 +11,17 @@
 
     // ---------- 8 màn ----------
     // words: số từ cần thu; floor: điểm sàn; bot: điểm khởi đầu của bot [thấp, cao]; bots: số bot;
-    // botSpeed: tốc độ bot so với người chơi; bosses: hệ của boss; bossHp: số đòn để hạ mỗi boss; bossRange: tầm đòn (ô);
+    // chasers: số bot đuổi bé cùng lúc tối đa (màn 1 ít để bé làm quen); botSpeed: tốc độ bot so với người chơi; bosses: hệ của boss; bossHp: số đòn để hạ mỗi boss; bossRange: tầm đòn (ô);
     // movers: số chướng ngại di động; gaps: số đoạn mép không có hàng rào.
     LEVELS: [
-      { theme: "meadow",  words: 4, floor: 50,  bot: [10, 40],  bots: 8, botSpeed: 0.50, bosses: [],              bossHp: 0, bossRange: 4, movers: 2, gaps: 2 },
-      { theme: "forest",  words: 5, floor: 60,  bot: [15, 50],  bots: 9, botSpeed: 0.54, bosses: ["wind"],        bossHp: 3, bossRange: 4, movers: 3, gaps: 3 },
-      { theme: "desert",  words: 5, floor: 75,  bot: [20, 60],  bots: 10, botSpeed: 0.58, bosses: ["sand"],        bossHp: 3, bossRange: 5, movers: 4, gaps: 3 },
-      { theme: "swamp",   words: 6, floor: 90,  bot: [25, 70],  bots: 11, botSpeed: 0.63, bosses: ["mud"],         bossHp: 4, bossRange: 5, movers: 4, gaps: 3 },
-      { theme: "islands", words: 6, floor: 105, bot: [30, 80],  bots: 12, botSpeed: 0.67, bosses: ["water"],       bossHp: 4, bossRange: 6, movers: 5, gaps: 0 },
-      { theme: "ice",     words: 7, floor: 120, bot: [40, 90],  bots: 13, botSpeed: 0.71, bosses: ["ice"],         bossHp: 5, bossRange: 6, movers: 6, gaps: 4 },
-      { theme: "maze",    words: 7, floor: 140, bot: [50, 100], bots: 14, botSpeed: 0.76, bosses: ["thunder"],     bossHp: 5, bossRange: 7, movers: 7, gaps: 4 },
-      { theme: "volcano", words: 8, floor: 160, bot: [60, 120], bots: 16, botSpeed: 0.80, bosses: ["fire", "ice"], bossHp: 5, bossRange: 8, movers: 8, gaps: 5 }
+      { theme: "meadow",  words: 4, floor: 50,  bot: [10, 40],  bots: 8, chasers: 2, botSpeed: 0.50, bosses: [],              bossHp: 0, bossRange: 4, movers: 2, gaps: 2 },
+      { theme: "forest",  words: 5, floor: 60,  bot: [15, 50],  bots: 9, chasers: 3, botSpeed: 0.54, bosses: ["wind"],        bossHp: 3, bossRange: 4, movers: 3, gaps: 3 },
+      { theme: "desert",  words: 5, floor: 75,  bot: [20, 60],  bots: 10, chasers: 3, botSpeed: 0.58, bosses: ["sand"],        bossHp: 3, bossRange: 5, movers: 4, gaps: 3 },
+      { theme: "swamp",   words: 6, floor: 90,  bot: [25, 70],  bots: 11, chasers: 4, botSpeed: 0.63, bosses: ["mud"],         bossHp: 4, bossRange: 5, movers: 4, gaps: 3 },
+      { theme: "islands", words: 6, floor: 105, bot: [30, 80],  bots: 12, chasers: 4, botSpeed: 0.67, bosses: ["water"],       bossHp: 4, bossRange: 6, movers: 5, gaps: 0 },
+      { theme: "ice",     words: 7, floor: 120, bot: [40, 90],  bots: 13, chasers: 5, botSpeed: 0.71, bosses: ["ice"],         bossHp: 5, bossRange: 6, movers: 6, gaps: 4 },
+      { theme: "maze",    words: 7, floor: 140, bot: [50, 100], bots: 14, chasers: 5, botSpeed: 0.76, bosses: ["thunder"],     bossHp: 5, bossRange: 7, movers: 7, gaps: 4 },
+      { theme: "volcano", words: 8, floor: 160, bot: [60, 120], bots: 16, chasers: 5, botSpeed: 0.80, bosses: ["fire", "ice"], bossHp: 5, bossRange: 8, movers: 8, gaps: 5 }
     ],
 
     // ---------- Điểm ghép từ: cộng theo vị trí chữ ----------
@@ -60,17 +60,23 @@
     BULLET: { dmg: 20, speed: 13, cone: 0.75 }, // mỗi viên trừ 20 điểm của bot; tốc độ (ô/giây); súng tự bắn khi có bot trong góc ±0,75 rad phía trước
 
     // ---------- Ô hiệu ứng (nhặt xong thì 10 giây sau mọc lại chỗ khác) ----------
-    PADS: { speed: 6, slow: 5, knock: 4, confuse: 4, p5: 8, p10: 4, x2: 1, x3: 1, chest: 4 },
-    PAD_RESPAWN: 10,
-    PAD_RESPAWN_MULT: 45, // ô ×2, ×3 nhân cả số điểm đang có nên mọc lại chậm hơn
+    PADS: { speed: 6, slow: 5, knock: 4, confuse: 4, p5: 18, p10: 10, x2: 4, x3: 3, chest: 4, magnet: 4, warp: 3 },
+    // Nam châm: trong 10 giây hút chữ bé đang cần và chữ boss nhả ra, tầm 8 ô, chữ bay 7 ô/giây (đủ chậm để bé nhìn thấy chữ bay về)
+    MAGNET: { time: 10, r: 8, speed: 7 },
+    // Dịch chuyển: tới cạnh chữ bé đang cần, ưu tiên chữ cách xa hơn 3 ô; bất tử 1 giây sau khi đến
+    WARP: { min: 3, inv: 1 },
+    PAD_RESPAWN: 8,
+    PAD_RESPAWN_MULT: 25, // ô ×2, ×3 nhân cả số điểm đang có nên mọc lại chậm hơn
     MULT_CAP: 100,        // mỗi lần ô ×2, ×3 cộng thêm tối đa 100 điểm (0 = không giới hạn), để điểm không tăng theo cấp số nhân
+    EDGE_OPEN: 0.2,       // mép vực: chỉ chừa khoảng 20% không rào (rơi xuống được), còn lại dựng hàng rào
     PAD_SAFE: 3,          // ô bất lợi (chậm, hất văng, rối loạn) đặt cách vực ít nhất 3 ô
     ICE_GRIP: 3,          // độ bám trên băng (càng nhỏ càng trơn)
     EFFECT: { speed: [1.5, 4], slow: [0.5, 3], knock: 3, confuse: 3, freeze: 1, stun: 1, blind: 3, mudSlow: [0.5, 3] },
     CHEST: { points: 0.45, buff: 0.30, gun: 0.20, ultimate: 0.05, pts: [10, 30], ultimateTime: 15, shieldTime: 5 },
 
     // ---------- Bot ----------
-    BOT: { chase: 12, maxChasers: 5, perMinute: 5, cap: 2, respawn: 6, knock: 3, spawnFar: 10, drift: 0.7, roam: 6 },
+    BOT: { chase: 12, maxChasers: 5, // trần chung; mỗi màn còn giới hạn riêng (LEVELS[].chasers)
+           perMinute: 5, cap: 2, respawn: 6, knock: 3, spawnFar: 10, drift: 0.7, roam: 6 },
     // spawnFar: bot mới xuất hiện cách bé ít nhất 10 ô (ngoài màn hình); drift: tỉ lệ lần đi lang thang mà bot chọn hướng về phía bé;
     // roam: khi đã cách bé dưới 6 ô thì bot đi lang thang tự do quanh đó
 

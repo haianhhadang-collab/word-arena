@@ -67,6 +67,8 @@
     wave: function () { [440, 330, 440, 330].forEach(function (f, i) { tone(f, 0.18, "square", 0.07, i * 0.2); }); },
     fall: function () { tone(700, 0.8, "sine", 0.12, 0, 90); },
     whoosh: function () { noise(0.35, 0.08, 0, 2400); },
+    magnet: function () { tone(220, 0.25, "sine", 0.12, 0, 660); tone(330, 0.25, "triangle", 0.08, 0.12, 990); },
+    warp: function () { tone(1600, 0.18, "sine", 0.1, 0, 200); tone(200, 0.22, "sine", 0.1, 0.18, 1800); noise(0.25, 0.05, 0.15, 3000); },
     chest: function () { [523, 659, 784, 1047, 1319].forEach(function (f, i) { tone(f, 0.12, "triangle", 0.13, i * 0.06); }); },
     clear: function () { [523, 659, 784, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.22, "triangle", 0.16, i * 0.13); }); }
   };
@@ -299,6 +301,23 @@
   var CHUNK = 12, chunkCache = {}, chunkOrder = [];
   function hash(x, y, s) { var h = (x * 374761393 + y * 668265263 + (s || 0) * 982451653) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
   function palAt(map, tx) { var p = map.pal; return map.side(tx) && p.b ? p.b : p; }
+  // hàng rào nối theo các ô rào bên cạnh: cột ở giữa, thanh ngang/dọc kéo tới cạnh ô có rào kề
+  function fenceRails(g, c, px, py, map, tx, ty) {
+    function isF(x, y) { var v = map.at(x, y); return v === Maps.FENCE || v === Maps.RAIL; }
+    var L = isF(tx - 1, ty), R = isF(tx + 1, ty), U = isF(tx, ty - 1), D = isF(tx, ty + 1), h = T / 2;
+    if (!L && !R && !U && !D) { L = R = true; }
+    var dark = mix(c, -0.3), lite = mix(c, 0.3);
+    g.fillStyle = "rgba(0,0,0,.3)";
+    if (L || R) g.fillRect(L ? px : px + h, py + 30, (L ? h : 0) + (R ? h : 0) + (L && R ? 0 : 4), 6);
+    if (U || D) g.fillRect(px + h + 4, U ? py : py + h, 6, (U ? h : 0) + (D ? h : 0));
+    g.fillStyle = c;
+    if (L) { g.fillRect(px, py + 14, h, 6); g.fillRect(px, py + 26, h, 6); }
+    if (R) { g.fillRect(px + h, py + 14, h, 6); g.fillRect(px + h, py + 26, h, 6); }
+    if (U) { g.fillRect(px + h - 9, py, 6, h); g.fillRect(px + h + 3, py, 6, h); }
+    if (D) { g.fillRect(px + h - 9, py + h, 6, h); g.fillRect(px + h + 3, py + h, 6, h); }
+    g.fillStyle = dark; g.fillRect(px + h - 5, py + 6, 10, 30);
+    g.fillStyle = lite; g.fillRect(px + h - 5, py + 6, 10, 4);
+  }
   function drawTile(g, map, tx, ty, px, py) {
     var v = map.at(tx, ty), P = palAt(map, tx), base = map.pal, th = map.theme, h = hash(tx, ty, map.seed);
     var floor = h < 0.5 ? P.floor : P.floor2;
@@ -321,7 +340,7 @@
       }
     }
     switch (v) {
-      case Maps.VOID: {
+      case Maps.VOID: case Maps.RAIL: {
         var vk = base.voidKind, dark = P.void, lite = P.void2;
         g.fillStyle = dark; g.fillRect(px, py, T, T);
         if (vk === "water" || (th === "volcano" && map.side(tx))) { g.fillStyle = rgba(lite, 0.5); if (h < 0.5) g.fillRect(px + 6, py + 14, 16, 3); else g.fillRect(px + 22, py + 30, 18, 3); }
@@ -330,7 +349,8 @@
         else { g.fillStyle = "rgba(255,255,255,.06)"; if (h < 0.15) g.fillRect(px + 20, py + 20, 2, 2); }
         // vách vực: ô phía trên là đất thì vẽ mép đất rơi xuống
         var up = map.at(tx, ty - 1);
-        if (up !== Maps.VOID) { g.fillStyle = mix(palAt(map, tx).wall, -0.35); g.fillRect(px, py, T, 12); g.fillStyle = "rgba(0,0,0,.35)"; g.fillRect(px, py + 12, T, 6); }
+        if (up !== Maps.VOID && up !== Maps.RAIL) { g.fillStyle = mix(palAt(map, tx).wall, -0.35); g.fillRect(px, py, T, 12); g.fillStyle = "rgba(0,0,0,.35)"; g.fillRect(px, py + 12, T, 6); }
+        if (v === Maps.RAIL) fenceRails(g, base.fence, px, py, map, tx, ty);
         break;
       }
       case Maps.WALL: {
@@ -353,10 +373,7 @@
       }
       case Maps.FENCE: {
         ground();
-        g.fillStyle = "rgba(0,0,0,.3)"; g.fillRect(px, py + 30, T, 6);
-        g.fillStyle = base.fence; g.fillRect(px, py + 14, T, 6); g.fillRect(px, py + 26, T, 6);
-        g.fillStyle = mix(base.fence, -0.3); g.fillRect(px + 6, py + 6, 8, 30); g.fillRect(px + 30, py + 6, 8, 30);
-        g.fillStyle = mix(base.fence, 0.3); g.fillRect(px + 6, py + 6, 8, 4); g.fillRect(px + 30, py + 6, 8, 4);
+        fenceRails(g, base.fence, px, py, map, tx, ty);
         break;
       }
       case Maps.HAZARD: {
@@ -419,7 +436,7 @@
     function rgb(hex) { var n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
     for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) {
       var v = map.at(x, y), P = palAt(map, x);
-      var col = v === Maps.VOID ? rgb(P.void) : v === Maps.WALL || v === Maps.FENCE ? rgb(P.wall) : v === Maps.HAZARD ? rgb(P.hazard) : v === Maps.MUD ? rgb(map.pal.mud) : v === Maps.BRIDGE ? rgb(map.pal.bridge) : rgb(P.floor);
+      var col = v === Maps.VOID ? rgb(P.void) : v === Maps.WALL || v === Maps.FENCE || v === Maps.RAIL ? rgb(P.wall) : v === Maps.HAZARD ? rgb(P.hazard) : v === Maps.MUD ? rgb(map.pal.mud) : v === Maps.BRIDGE ? rgb(map.pal.bridge) : rgb(P.floor);
       var i = (y * N + x) * 4; img.data[i] = col[0]; img.data[i + 1] = col[1]; img.data[i + 2] = col[2]; img.data[i + 3] = 255;
     }
     g.putImageData(img, 0, 0);
@@ -527,7 +544,15 @@
     if (F.freeze) { ctx.fillStyle = "rgba(190,235,255,.55)"; ctx.fillRect(e.x - r * 1.1, e.y - r * 1.1, r * 2.2, r * 2.2); ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 2; ctx.strokeRect(e.x - r * 1.1, e.y - r * 1.1, r * 2.2, r * 2.2); }
     if (F.stun) { ctx.fillStyle = "#FFE86A"; for (var i = 0; i < 3; i++) { var a = now / 200 + i * 2.1; ctx.fillRect(e.x + Math.cos(a) * r - 3, e.y - r * 1.3 + Math.sin(a) * 6 - 3, 6, 6); } }
     if (F.star) { ctx.strokeStyle = "rgba(255,230,120," + (0.6 + Math.sin(now / 90) * 0.3) + ")"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(e.x, e.y, r * 1.6, 0, 6.29); ctx.stroke(); }
-    var icon = F.confuse ? "🌀" : F.slow ? "🐢" : F.speed ? "⚡" : "";
+    if (F.magnet) { // vòng từ trường xoay quanh bé
+      ctx.lineWidth = 3;
+      for (var q = 0; q < 4; q++) {
+        var a0 = now / 260 + q * Math.PI / 2;
+        ctx.strokeStyle = q % 2 ? "rgba(255,90,100,.75)" : "rgba(110,170,255,.75)";
+        ctx.beginPath(); ctx.arc(e.x, e.y, r * 1.75, a0, a0 + 0.9); ctx.stroke();
+      }
+    }
+    var icon = F.confuse ? "🌀" : F.slow ? "🐢" : F.speed ? "⚡" : F.magnet ? "🧲" : "";
     if (icon) { ctx.font = "18px " + PIX; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(icon, e.x + r * 1.1, e.y - r * 1.1); }
   }
 
@@ -571,7 +596,7 @@
     ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(txt, e.x, y + h / 2 + 1);
   }
 
-  var PADICON = { speed: ["⚡", "#2FB67C"], slow: ["🐢", "#3F7FD0"], knock: ["💥", "#E0582B"], confuse: ["🌀", "#8B5CF6"], p5: ["+5", "#E5A50A"], p10: ["+10", "#F07B22"], x2: ["×2", "#FFB21F"], x3: ["×3", "#D946EF"] };
+  var PADICON = { speed: ["⚡", "#2FB67C"], slow: ["🐢", "#3F7FD0"], knock: ["💥", "#E0582B"], confuse: ["🌀", "#8B5CF6"], p5: ["+5", "#E5A50A"], p10: ["+10", "#F07B22"], x2: ["×2", "#FFB21F"], x3: ["×3", "#D946EF"], magnet: ["🧲", "#C8364A"], warp: ["💫", "#1E9FB8"] };
   function drawPad(p, pulse) {
     var R = World.PAD_R;
     if (p.k === "chest") { // rương báu pixel
@@ -723,6 +748,17 @@
     var pulse = 1 + Math.sin(now / 180) * 0.08, nearest = null, nd = 1e9;
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     var bossEl = {}; view.bosses.forEach(function (b) { bossEl[b.id] = b; });
+    if (me && World.fxOf(me).magnet) { // tia nam châm tới chữ đang bị hút
+      var MR = CFG.MAGNET.r * T, pull = [], hn = null, hd = MR;
+      view.letters.forEach(function (l) {
+        var d2 = Math.hypot(l.x - me.x, l.y - me.y); if (d2 > MR) return;
+        if (l.b) pull.push(l); else if (l.ch === need && d2 < hd) { hd = d2; hn = l; }
+      });
+      if (hn) pull.push(hn);
+      ctx.save(); ctx.setLineDash([8, 8]); ctx.lineDashOffset = -now / 30; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(255,140,160,.7)";
+      pull.forEach(function (l) { ctx.beginPath(); ctx.moveTo(me.x, me.y); ctx.lineTo(l.x, l.y); ctx.stroke(); });
+      ctx.restore();
+    }
     view.letters.forEach(function (l) {
       if (!vis(l.x, l.y, 40)) {
         if (l.ch === need && !l.b && me) { var d0 = Math.hypot(l.x - me.x, l.y - me.y); if (d0 < nd) { nd = d0; nearest = l; } }
@@ -906,7 +942,7 @@
 
   // ---------- Sự kiện trong trận ----------
   var SRC_VI = { player: "Đụng bạn: chia đôi điểm", bot: "Đụng bot", obstacle: "Đụng chướng ngại", trap: "Dính bẫy", boss: "Trúng đòn boss" };
-  var PAD_VI = { speed: "Tăng tốc!", slow: "Chậm lại…", knock: "Bị hất văng!", confuse: "Rối loạn! Đảo hướng", p5: "+5 điểm", p10: "+10 điểm", x2: "Nhân đôi điểm!", x3: "Nhân ba điểm!" };
+  var PAD_VI = { speed: "Tăng tốc!", slow: "Chậm lại…", knock: "Bị hất văng!", confuse: "Rối loạn! Đảo hướng", p5: "+5 điểm", p10: "+10 điểm", x2: "Nhân đôi điểm!", x3: "Nhân ba điểm!", magnet: "Nam châm! Hút chữ cần tìm", warp: "Dịch chuyển tới chữ cần tìm!" };
   var CHEST_VI = { points: "Rương báu: điểm thưởng!", speed: "Rương báu: siêu tốc!", shield: "Rương báu: khiên sao!", gun: "Rương báu: tên lửa!", ultimate: "Rương báu: sức mạnh tối thượng!" };
   function onEvent(ev) {
     var mine = ev.id === S.myId;
@@ -931,10 +967,18 @@
         if (ev.pad === "chest") { burst(ev.x, ev.y, "#FFD15A", 14, 60, 0.7); if (mine) { sfx.chest(); toast(CHEST_VI[ev.res] || "Rương báu!", 1800); } }
         else if (mine) {
           if (ev.pad === "p5" || ev.pad === "p10" || ev.pad === "x2" || ev.pad === "x3") { sfx.coin(); fx.push({ x: ev.x, y: ev.y - 30, text: "+" + ev.pts, c: "#86E3A4", size: 28, t: 0 }); }
-          else if (ev.pad === "knock") { sfx.whoosh(); shake = 0.3; } else sfx.bonus();
-          toast(PAD_VI[ev.pad] || "", 1400);
+          else if (ev.pad === "knock") { sfx.whoosh(); shake = 0.3; }
+          else if (ev.pad === "magnet") sfx.magnet();
+          else if (ev.pad === "warp") sfx.warp();
+          else sfx.bonus();
+          toast(ev.pad === "warp" && ev.ch ? "Dịch chuyển tới chữ " + ev.ch.toUpperCase() + "!" : PAD_VI[ev.pad] || "", 1400);
         }
         if (ev.pad === "x2" || ev.pad === "x3") burst(ev.x, ev.y, ev.pad === "x3" ? "#F5B8FF" : "#FFC94A", 12, 50);
+        if (ev.pad === "magnet") rings.push({ x: ev.x, y: ev.y, r0: 20, r1: CFG.MAGNET.r * T, t: 0, life: 0.6, c: "#FF8A95", w: 6 });
+        if (ev.pad === "warp" && ev.x2 != null) { // cổng đi và cổng đến
+          burst(ev.fx0, ev.fy0, "#7FE7FF", 16, 60, 0.6); rings.push({ x: ev.fx0, y: ev.fy0, r0: 50, r1: 4, t: 0, life: 0.45, c: "#9AF0FF", w: 8 });
+          burst(ev.x2, ev.y2, "#C9A6FF", 16, 60, 0.7); rings.push({ x: ev.x2, y: ev.y2, r0: 4, r1: 70, t: 0, life: 0.55, c: "#D7BCFF", w: 8 });
+        }
         break;
       case "hurt":
         fx.push({ x: ev.x, y: ev.y - 30, text: "-" + ev.pts, c: "#FF9C7A", size: 30, t: 0 });
