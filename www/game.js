@@ -67,6 +67,9 @@
     wave: function () { [440, 330, 440, 330].forEach(function (f, i) { tone(f, 0.18, "square", 0.07, i * 0.2); }); },
     fall: function () { tone(700, 0.8, "sine", 0.12, 0, 90); },
     whoosh: function () { noise(0.35, 0.08, 0, 2400); },
+    pop: function () { tone(520, 0.06, "triangle", 0.08); tone(880, 0.08, "triangle", 0.07, 0.05); },
+    whip: function () { noise(0.18, 0.12, 0, 5200); tone(1800, 0.12, "sawtooth", 0.06, 0, 300); tone(90, 0.25, "square", 0.06, 0.05, 50); },
+    stun: function () { [1320, 990, 1320, 990].forEach(function (f, i) { tone(f, 0.07, "square", 0.04, i * 0.06); }); },
     magnet: function () { tone(220, 0.25, "sine", 0.12, 0, 660); tone(330, 0.25, "triangle", 0.08, 0.12, 990); },
     warp: function () { tone(1600, 0.18, "sine", 0.1, 0, 200); tone(200, 0.22, "sine", 0.1, 0.18, 1800); noise(0.25, 0.05, 0.15, 3000); },
     chest: function () { [523, 659, 784, 1047, 1319].forEach(function (f, i) { tone(f, 0.12, "triangle", 0.13, i * 0.06); }); },
@@ -175,7 +178,7 @@
     maiCa("bat_dau", store.topic);
     S.paused = false; S.endShown = false; S.disp = {}; S.view = null; fx.length = 0; parts.length = 0; rings.length = 0; bolts.length = 0;
     camInit = true; hudKey = ""; boardT = 0; chunkCache = {}; chunkOrder = []; miniKey = "";
-    overlay("scr-clear", false); overlay("scr-pause", false);
+    overlay("scr-clear", false); overlay("scr-pause", false); overlay("scr-match", false); MT = null;
     show("scr-game"); resize();
     $("dbg").classList.toggle("hidden", !DEBUG || S.mode !== "single");
     setTimeout(function () { var me = S.view && findEnt(S.view, S.myId); if (me) speak(me.word); }, 700);
@@ -191,7 +194,7 @@
     if (S.world && S.marathon && S.world.phase === "play" && S.mode === "single") saveMarathon(S.world.results()[0], true);
     leaveNet();
     S.mode = null; S.world = null; S.view = null;
-    overlay("scr-clear", false); overlay("scr-pause", false);
+    overlay("scr-clear", false); overlay("scr-pause", false); overlay("scr-match", false); MT = null;
     selLevel = unlocked(); refreshHome();
     show("scr-home");
   }
@@ -214,6 +217,7 @@
     if (isOn("scr-records")) { overlay("scr-records", false); return true; }
     if (isOn("scr-pause")) { S.paused = false; overlay("scr-pause", false); return true; }
     if (isOn("scr-clear")) { goHome(); return true; }
+    if (isOn("scr-match")) { overlay("scr-match", false); MT = null; goHome(); return true; }
     if (isOn("scr-game")) { pauseGame(); return true; }
     if (isOn("scr-lobby")) { goHome(); return true; }
     return false;
@@ -454,7 +458,7 @@
     fire:    { vi: "Hỏa",     c: "#FF8A2E", c2: "#FFE36A", d: "#C0391E" }
   };
   function drawBoss(b, now) {
-    var E = EL[b.el], r = CFG.BOSS.r, t = now / 1000, bob = Math.sin(t * 2 + b.id) * 5, x = b.x, y = b.y + bob;
+    var E = EL[b.el], r = CFG.BOSS.r, t = now / 1000, bob = b.stun ? 0 : Math.sin(t * 2 + b.id) * 5, x = b.x + (b.stun ? (Math.random() - 0.5) * 4 : 0), y = b.y + bob;
     // vùng của boss
     ctx.setLineDash([10, 12]); ctx.strokeStyle = rgba(E.c, 0.35); ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(b.lx, b.ly, CFG.BOSS.zone * T, 0, 6.29); ctx.stroke(); ctx.setLineDash([]);
@@ -515,6 +519,17 @@
     ctx.lineWidth = 4; ctx.strokeStyle = "#0B0A16"; ctx.strokeText(lbl, b.x, ly - 10); ctx.fillStyle = E.c2; ctx.fillText(lbl, b.x, ly - 10);
     ctx.fillStyle = "rgba(12,16,36,.9)"; ctx.fillRect(lx, ly, w, 16);
     for (i = 0; i < b.max; i++) { ctx.fillStyle = i < b.hp ? "#FF5A6E" : "#3A2A44"; ctx.fillRect(lx + 5 + i * 26, ly + 3, 22, 10); }
+    if (b.stun) {
+      ctx.strokeStyle = "#FFE86A"; ctx.lineWidth = 3;
+      for (i = 0; i < 3; i++) { // tia sét nhỏ chạy quanh thân
+        var a0 = Math.random() * 6.283; ctx.beginPath(); ctx.moveTo(x + Math.cos(a0) * r * 0.6, y + Math.sin(a0) * r * 0.6);
+        for (var sg = 1; sg <= 3; sg++) { var aa = a0 + sg * 0.35; ctx.lineTo(x + Math.cos(aa) * r * (0.9 + Math.random() * 0.5), y + Math.sin(aa) * r * (0.9 + Math.random() * 0.5)); }
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#FFE86A"; for (i = 0; i < 4; i++) { var a5 = t * 4 + i * 1.571; star(x + Math.cos(a5) * r * 0.7, y - r * 0.95 + Math.sin(a5) * 8, 8); }
+      ctx.font = "800 15px " + PIX; ctx.textAlign = "center"; ctx.lineWidth = 4; ctx.strokeStyle = "#0B0A16";
+      ctx.strokeText("Tê liệt " + Math.ceil(b.stun) + "s", b.x, b.y + r + 22); ctx.fillStyle = "#FFE86A"; ctx.fillText("Tê liệt " + Math.ceil(b.stun) + "s", b.x, b.y + r + 22);
+    }
   }
 
   // ---------- Vẽ một khung hình ----------
@@ -582,6 +597,16 @@
       if (Math.random() < 0.5) parts.push({ x: e.x - Math.cos(e.face) * 20, y: e.y - Math.sin(e.face) * 20, r0: 2, r1: 6, t: 0, life: 0.4, c: "#FFD86A", n: 3 });
     }
     if (P.nova) { ctx.fillStyle = "#FFF3A8"; for (i = 0; i < 5; i++) { var a4 = tt * 1.6 + i * 1.256; star(e.x + Math.cos(a4) * 52, e.y + Math.sin(a4) * 52, 7); } }
+    if (P.whip) { // roi sét cuộn quanh tay bé
+      var hx = e.x + Math.cos(e.face) * 18, hy = e.y + Math.sin(e.face) * 18;
+      ctx.lineCap = "round";
+      [["rgba(120,220,255,.35)", 9], ["#E9FBFF", 3]].forEach(function (st) {
+        ctx.strokeStyle = st[0]; ctx.lineWidth = st[1]; ctx.beginPath(); ctx.moveTo(hx, hy);
+        for (var k = 1; k <= 14; k++) { var aw = e.face + tt * 5 + k * 0.42, rw = 18 + k * 3.2 + Math.sin(tt * 9 + k) * 3; ctx.lineTo(e.x + Math.cos(aw) * rw, e.y + Math.sin(aw) * rw); }
+        ctx.stroke();
+      });
+      ctx.lineCap = "butt";
+    }
   }
   function star(x, y, r) { ctx.beginPath(); for (var i = 0; i < 10; i++) { var a = i / 10 * 6.283 - 1.571, rr = i % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.closePath(); ctx.fill(); }
 
@@ -804,8 +829,8 @@
       ctx.beginPath(); ctx.arc(rg.x, rg.y, rg.r0 + (rg.r1 - rg.r0) * kk, 0, 6.29); ctx.stroke();
     }
     for (i = bolts.length - 1; i >= 0; i--) {
-      var bl = bolts[i]; bl.t += dt; if (bl.t > 0.22) { bolts.splice(i, 1); continue; }
-      ctx.globalAlpha = 1 - bl.t / 0.22; ctx.strokeStyle = bl.c || "#E8F8FF"; ctx.lineWidth = 3; ctx.beginPath();
+      var bl = bolts[i], bLife = bl.life || 0.22; bl.t += dt; if (bl.t > bLife) { bolts.splice(i, 1); continue; }
+      ctx.globalAlpha = 1 - bl.t / bLife; ctx.strokeStyle = bl.c || "#E8F8FF"; ctx.lineWidth = bl.w || 3; ctx.beginPath();
       for (j = 0; j < bl.pts.length - 1; j++) {
         var A = bl.pts[j], B = bl.pts[j + 1]; ctx.moveTo(A[0], A[1]);
         for (var sg = 1; sg <= 4; sg++) ctx.lineTo(A[0] + (B[0] - A[0]) * sg / 4 + (sg < 4 ? (Math.random() - 0.5) * 18 : 0), A[1] + (B[1] - A[1]) * sg / 4 + (sg < 4 ? (Math.random() - 0.5) * 18 : 0));
@@ -1005,6 +1030,22 @@
       case "dmg": fx.push({ x: ev.x, y: ev.y - 26, text: "-" + ev.pts, c: "#FFE0A0", size: 18, t: 0 }); break;
       case "zap": var me1 = S.view && findEnt(S.view, ev.id); if (me1) bolts.push({ pts: [[me1.x, me1.y], [ev.x, ev.y]], t: 0 }); if (mine) sfx.zap(); break;
       case "chain": var me2 = S.view && findEnt(S.view, ev.id); if (me2) bolts.push({ pts: [[me2.x, me2.y]].concat(ev.pts), t: 0, c: "#FFF2A0" }); if (mine) sfx.zap(); break;
+      case "whip": {
+        var wo = S.view && findEnt(S.view, ev.id), wx = wo ? wo.x : ev.x, wy = wo ? wo.y : ev.y;
+        rings.push({ x: wx, y: wy, r0: 30, r1: ev.r, t: 0, life: 0.35, c: "#9FEFFF", w: 7 });
+        ev.pts.forEach(function (q) { bolts.push({ pts: [[wx, wy], q], t: 0, c: "#BFF6FF", w: 6, life: 0.32 }); bolts.push({ pts: [[wx, wy], q], t: 0, c: "#FFFFFF", w: 2, life: 0.32 }); burst(q[0], q[1], "#BFF6FF", 8, 40, 0.4); });
+        if (mine) { sfx.whip(); shake = Math.max(shake, 0.15); }
+        break;
+      }
+      case "botdrop":
+        ev.pts.forEach(function (q) { parts.push({ x: q[0], y: q[1], r0: 4, r1: 26, t: 0, life: 0.45, c: "#FFE58A", n: 6 }); });
+        burst(ev.x, ev.y, "#FFE58A", 8, 36, 0.4);
+        if (S.view && findEnt(S.view, S.myId) && Math.hypot(ev.x - findEnt(S.view, S.myId).x, ev.y - findEnt(S.view, S.myId).y) < 8 * T) { sfx.pop(); fx.push({ x: ev.x, y: ev.y - 36, text: "Rơi chữ " + ev.pts.map(function (q) { return q[2].toUpperCase(); }).join(" "), c: "#FFE58A", size: 20, t: 0 }); }
+        break;
+      case "bossstun":
+        rings.push({ x: ev.x, y: ev.y, r0: 40, r1: 110, t: 0, life: 0.45, c: "#FFE86A", w: 6 });
+        if (ev.t >= 2) { sfx.stun(); toast("Boss bị tê liệt " + ev.t + " giây!", 1400); }
+        break;
       case "nova": rings.push({ x: ev.x, y: ev.y, r0: 20, r1: ev.r, t: 0, life: 0.5, c: "#FFF3A8", w: 12 }); if (mine) sfx.boom(); break;
       case "kill": burst(ev.x, ev.y, ev.color || "#FFFFFF", 14, 60, 0.6); if (ev.by === S.myId) { sfx.kill(); fx.push({ x: ev.x, y: ev.y - 30, text: "Hạ bot!", c: "#86E3A4", size: 22, t: 0 }); } break;
       case "fall": if (mine) { sfx.fall(); popup('<div class="w">Á!</div><div class="p">Rơi xuống vực</div>', true); } break;
@@ -1056,14 +1097,92 @@
     if (S.marathon) rows.push(["Đợt boss đã vượt", r.wave || 0], ["Điểm cao nhất", r.peak || r.score]);
     return '<table class="bd">' + rows.map(function (x) { return "<tr><td>" + x[0] + "</td><td>" + x[1] + "</td></tr>"; }).join("") + '<tr class="tot"><td>' + (S.marathon ? "Điểm cuối" : "Tổng điểm") + "</td><td>" + r.score + "</td></tr></table>";
   }
-  function showEnd(kind, res, winnerId, level, why) {
+  // ---------- Thử thách nối từ cuối màn: nối đúng hết mới sang màn sau ----------
+  function matchWords(me, level) {
+    var want = level <= 2 ? 4 : level <= 5 ? 5 : 6, list = [], seen = {};
+    (me && me.done ? me.done.slice().reverse() : []).forEach(function (d) { if (!seen[d.word] && World.WORDS[d.word]) { seen[d.word] = 1; list.push(d.word); } });
+    list = list.slice(0, want);
+    // bé ghép chưa đủ từ khác nhau thì lấy thêm từ cùng chủ đề
+    var extra = World.topicById(S.topic).words.map(function (w) { return w[0]; }).filter(function (w) { return World.WORDS[w] && !seen[w]; });
+    for (var i = extra.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = extra[i]; extra[i] = extra[j]; extra[j] = t; }
+    while (list.length < want && extra.length) list.push(extra.pop());
+    // tránh hai từ cùng nghĩa hoặc cùng hình trong một lượt
+    var vis = {}, out = [];
+    list.forEach(function (w) { var W = World.WORDS[w], k1 = "v" + W.vi, k2 = "p" + W.pic; if (vis[k1] || vis[k2]) return; vis[k1] = vis[k2] = 1; out.push(w); });
+    return out;
+  }
+  var MT = null;
+  function startMatch(words, done) {
+    var en = $("match-en"), vi = $("match-vi");
+    MT = { words: words, sel: null, left: words.length, miss: 0, done: done, pairs: [] };
+    en.innerHTML = ""; vi.innerHTML = ""; $("match-lines").innerHTML = "";
+    $("match-msg").textContent = "Chạm một từ, rồi chạm hình đúng nghĩa";
+    function mk(side, w) {
+      var b = document.createElement("button"), W = World.WORDS[w];
+      b.className = "m-it " + side; b.setAttribute("data-w", w);
+      if (side === "en") b.textContent = w; else b.innerHTML = '<span class="pic">' + esc(W.pic) + '</span><span class="vi">' + esc(W.vi) + "</span>";
+      b.onclick = function () { pickMatch(b, side, w); };
+      return b;
+    }
+    words.forEach(function (w) { en.appendChild(mk("en", w)); });
+    var sh = words.slice(); for (var i = sh.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = sh[i]; sh[i] = sh[j]; sh[j] = t; }
+    if (sh.length > 1 && sh.every(function (w, k) { return w === words[k]; })) sh.push(sh.shift()); // không để thứ tự hai cột trùng nhau
+    sh.forEach(function (w) { vi.appendChild(mk("vi", w)); });
+    overlay("scr-match", true);
+  }
+  function pickMatch(b, side, w) {
+    if (!MT || b.classList.contains("ok")) return;
+    if (side === "en") speak(w);
+    if (!MT.sel || MT.sel.side === side) {
+      if (MT.sel) MT.sel.el.classList.remove("sel");
+      MT.sel = { el: b, side: side, w: w }; b.classList.add("sel");
+      return;
+    }
+    var a = MT.sel; MT.sel = null; a.el.classList.remove("sel");
+    if (a.w === w) {
+      a.el.classList.add("ok"); b.classList.add("ok"); sfx.ok();
+      MT.pairs.push([side === "en" ? b : a.el, side === "en" ? a.el : b]); drawMatchLines();
+      MT.left -= 1;
+      if (MT.left <= 0) {
+        sfx.word(); maiCa("dung", "");
+        $("match-msg").textContent = MT.miss ? "Đúng hết rồi! Sang màn sau nào" : "Tuyệt vời! Nối đúng hết ngay lần đầu";
+        var cb = MT.done; MT = null;
+        setTimeout(function () { overlay("scr-match", false); cb(); }, 1100);
+      } else $("match-msg").textContent = "Đúng rồi! Còn " + MT.left + " cặp";
+    } else {
+      MT.miss += 1; sfx.wrong(); maiCa("sai", "");
+      [a.el, b].forEach(function (el) { el.classList.remove("bad"); void el.offsetWidth; el.classList.add("bad"); setTimeout(function () { el.classList.remove("bad"); }, 400); });
+      $("match-msg").textContent = "Chưa đúng, thử lại nhé!";
+    }
+  }
+  function drawMatchLines() {
+    if (!MT) return;
+    var box = $("match-box").getBoundingClientRect(), svg = $("match-lines"), h = "";
+    MT.pairs.forEach(function (p) {
+      var A = p[0].getBoundingClientRect(), B = p[1].getBoundingClientRect();
+      h += '<line x1="' + (A.right - box.left) + '" y1="' + (A.top + A.height / 2 - box.top) + '" x2="' + (B.left - box.left) + '" y2="' + (B.top + B.height / 2 - box.top) + '"/>';
+    });
+    svg.innerHTML = h;
+  }
+  window.addEventListener("resize", drawMatchLines);
+
+  function showEnd(kind, res, winnerId, level, why, passed) {
     S.endShown = true;
+    if (kind === "clear" && !passed) {
+      var me0 = null; for (var q = 0; q < res.length; q++) if (res[q].id === S.myId) me0 = res[q];
+      var mw = matchWords(me0, level);
+      if (mw.length >= 2) {
+        sfx.clear(); toast("Qua màn! Giờ là thử thách nối từ", 1600);
+        setTimeout(function () { startMatch(mw, function () { showEnd(kind, res, winnerId, level, why, true); }); }, 900);
+        return;
+      }
+    }
     var me = null, i;
     for (i = 0; i < res.length; i++) if (res[i].id === S.myId) me = res[i];
     var won = kind === "clear" && (winnerId === S.myId || S.mode === "single");
     var stars = 0, newRec = false;
     if (kind === "clear") {
-      if (won) sfx.clear();
+      if (won && !passed) sfx.clear();
       maiCa(won ? "thang" : "thua");
       stars = me ? (me.hits === 0 ? 3 : me.hits <= 2 ? 2 : 1) : 0;
       if (S.mode !== "single" && !won) stars = 0;

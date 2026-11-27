@@ -127,3 +127,82 @@ window.TOPICS = [
     ["back", "quay lại", "🔙"], ["top", "trên đỉnh", "🔝"], ["turn", "rẽ, quay", "🔄"], ["jump", "nhảy lên", "🦘"]
   ]}
 ];
+
+// ---------- Bổ sung từ cho Word Arena 2.1: thêm từ dài, khó hơn để các màn sau phong phú hơn ----------
+// Mỗi từ: [tiếng Anh, tiếng Việt, hình]. Không trùng với từ đã có ở chủ đề khác.
+(function () {
+  var MORE = {
+    fruits: [["avocado", "quả bơ", "🥑"], ["blueberry", "quả việt quất", "🫐"], ["melon", "quả dưa lưới", "🍈"], ["chestnut", "hạt dẻ", "🌰"],
+      ["peanut", "hạt lạc", "🥜"], ["olive", "quả ô liu", "🫒"], ["tangerine", "quả quýt", "🍊"], ["apricot", "quả mơ", "🍑"], ["raspberry", "quả mâm xôi", "🍓"]],
+    animals: [["camel", "con lạc đà", "🐫"], ["turkey", "con gà tây", "🦃"], ["parrot", "con vẹt", "🦜"], ["owl", "con cú", "🦉"],
+      ["hamster", "chuột hamster", "🐹"], ["puppy", "chó con", "🐶"], ["kitten", "mèo con", "🐱"], ["rooster", "con gà trống", "🐓"],
+      ["buffalo", "con trâu", "🐃"], ["deer", "con hươu", "🦌"], ["swan", "con thiên nga", "🦢"], ["peacock", "con công", "🦚"],
+      ["hedgehog", "con nhím", "🦔"], ["squirrel", "con sóc", "🐿️"], ["bat", "con dơi", "🦇"], ["eagle", "chim đại bàng", "🦅"], ["pigeon", "chim bồ câu", "🕊️"]],
+    wild: [["rhino", "con tê giác", "🦏"], ["hippo", "con hà mã", "🦛"], ["gorilla", "con khỉ đột", "🦍"], ["wolf", "con chó sói", "🐺"],
+      ["leopard", "con báo", "🐆"], ["koala", "con gấu túi", "🐨"], ["sloth", "con lười", "🦥"], ["raccoon", "con gấu mèo", "🦝"],
+      ["flamingo", "chim hồng hạc", "🦩"], ["orangutan", "con đười ươi", "🦧"], ["otter", "con rái cá", "🦦"], ["bison", "con bò rừng", "🦬"],
+      ["mammoth", "voi ma mút", "🦣"], ["dinosaur", "con khủng long", "🦕"], ["skunk", "con chồn hôi", "🦨"]],
+    ocean: [["starfish", "con sao biển", "⭐"], ["lobster", "con tôm hùm", "🦞"], ["oyster", "con hàu", "🦪"], ["pufferfish", "con cá nóc", "🐡"],
+      ["clownfish", "con cá hề", "🐠"], ["orca", "cá voi sát thủ", "🐋"], ["seaweed", "rong biển", "🌿"], ["anchor", "cái mỏ neo", "⚓"], ["wave", "con sóng", "🌊"]],
+    insects: [["cockroach", "con gián", "🪳"], ["grasshopper", "con châu chấu", "🦗"], ["firefly", "con đom đóm", "✨"], ["scorpion", "con bọ cạp", "🦂"],
+      ["moth", "con bướm đêm", "🦋"], ["wasp", "con ong bắp cày", "🐝"], ["spiderweb", "mạng nhện", "🕸️"], ["beehive", "tổ ong", "🍯"], ["bumblebee", "con ong nghệ", "🐝"]],
+    colors: [["silver", "màu bạc", "🥈"], ["gold", "màu vàng kim", "🥇"], ["colorful", "nhiều màu sắc", "🌈"], ["dark", "tối màu", "🌑"],
+      ["bright", "sáng chói", "☀️"], ["violet", "màu tím violet", "💜"], ["golden", "óng ánh vàng", "🏆"], ["rainbow", "bảy sắc cầu vồng", "🌈"]],
+    numbers: [["zero", "số không", "0"], ["thirteen", "số mười ba", "13"], ["fourteen", "số mười bốn", "14"], ["fifteen", "số mười lăm", "15"],
+      ["sixteen", "số mười sáu", "16"], ["seventeen", "số mười bảy", "17"], ["eighteen", "số mười tám", "18"], ["nineteen", "số mười chín", "19"],
+      ["thirty", "số ba mươi", "30"], ["forty", "số bốn mươi", "40"], ["fifty", "số năm mươi", "50"], ["thousand", "một nghìn", "1000"]],
+    shapes: [["cube", "khối lập phương", "🧊"], ["sphere", "khối cầu", "🔮"], ["cylinder", "khối trụ", "🥫"], ["pyramid", "khối chóp", "🔺"],
+      ["hexagon", "hình lục giác", "⬢"], ["pentagon", "hình ngũ giác", "⬟"], ["octagon", "hình bát giác", "🛑"], ["crescent", "hình lưỡi liềm", "🌙"],
+      ["spiral", "hình xoắn ốc", "🌀"], ["line", "đường thẳng", "➖"], ["cone", "khối nón", "🍦"]],
+    body: [["thumb", "ngón tay cái", "👍"], ["bone", "khúc xương", "🦴"], ["lungs", "lá phổi", "🫁"], ["muscle", "cơ bắp", "💪"],
+      ["beard", "bộ râu", "🧔"], ["footprint", "dấu chân", "👣"], ["nail", "móng tay", "💅"], ["blood", "máu", "🩸"], ["smile", "nụ cười", "😁"],
+      ["shoulder", "bờ vai", "🤷"], ["stomach", "cái bụng", "🤰"]],
+    family: [["uncle", "chú, bác trai", "👨‍🦱"], ["aunt", "cô, dì", "👩‍🦱"], ["cousin", "anh chị em họ", "🧒"], ["parents", "bố mẹ", "👫"],
+      ["daughter", "con gái của bố mẹ", "👧"], ["son", "con trai của bố mẹ", "👦"], ["twins", "anh chị em sinh đôi", "👯"], ["neighbor", "hàng xóm", "🏘️"],
+      ["husband", "người chồng", "🤵"], ["wife", "người vợ", "👰"], ["children", "các con, trẻ em", "🧒"]],
+    food: [["sandwich", "bánh kẹp", "🥪"], ["hamburger", "bánh hăm-bơ-gơ", "🍔"], ["pancake", "bánh kếp", "🥞"], ["chocolate", "sô-cô-la", "🍫"],
+      ["popcorn", "bỏng ngô", "🍿"], ["spaghetti", "mì Ý", "🍝"], ["sausage", "xúc xích", "🌭"], ["honey", "mật ong", "🍯"], ["butter", "bơ (để phết)", "🧈"],
+      ["salad", "rau trộn", "🥗"], ["dumpling", "bánh bao", "🥟"], ["lemonade", "nước chanh", "🍋"], ["donut", "bánh vòng", "🍩"], ["sushi", "món sushi", "🍣"],
+      ["tea", "trà", "🍵"], ["coffee", "cà phê", "☕"]],
+    vegetables: [["lettuce", "rau xà lách", "🥬"], ["pumpkin", "quả bí ngô", "🎃"], ["cabbage", "bắp cải", "🥬"], ["chili", "quả ớt", "🌶️"],
+      ["beans", "hạt đậu", "🫘"], ["zucchini", "quả bí ngòi", "🥒"], ["cauliflower", "súp lơ trắng", "🥦"], ["herbs", "rau thơm", "🌿"], ["sprout", "mầm cây", "🌱"]],
+    school: [["globe", "quả địa cầu", "🌍"], ["microscope", "kính hiển vi", "🔬"], ["magnet", "nam châm", "🧲"], ["homework", "bài tập về nhà", "📝"],
+      ["library", "thư viện", "📚"], ["dictionary", "từ điển", "📕"], ["alphabet", "bảng chữ cái", "🔤"], ["student", "học sinh", "🧑‍🎓"],
+      ["abacus", "bàn tính", "🧮"], ["telescope", "kính thiên văn", "🔭"], ["calendar", "quyển lịch", "📅"], ["backpack", "ba lô", "🎒"]],
+    home: [["kitchen", "nhà bếp", "🍳"], ["toilet", "bồn cầu", "🚽"], ["shower", "vòi hoa sen", "🚿"], ["mirror", "cái gương", "🪞"],
+      ["candle", "cây nến", "🕯️"], ["basket", "cái giỏ", "🧺"], ["broom", "cái chổi", "🧹"], ["soap", "xà phòng", "🧼"], ["toothbrush", "bàn chải đánh răng", "🪥"],
+      ["umbrella", "cái ô", "☂️"], ["garden", "khu vườn", "🏡"], ["ladder", "cái thang", "🪜"]],
+    clothes: [["shorts", "quần đùi", "🩳"], ["sandals", "dép quai hậu", "👡"], ["slippers", "dép lê", "🩴"], ["necklace", "vòng cổ", "📿"],
+      ["ring", "chiếc nhẫn", "💍"], ["watch", "đồng hồ đeo tay", "⌚"], ["crown", "vương miện", "👑"], ["swimsuit", "đồ bơi", "🩱"],
+      ["tie", "cà vạt", "👔"], ["handbag", "túi xách", "👜"], ["sweater", "áo len", "🧶"], ["kimono", "áo ki-mô-nô", "👘"]],
+    toys: [["dice", "xúc xắc", "🎲"], ["skateboard", "ván trượt", "🛹"], ["trumpet", "kèn trôm-pét", "🎺"], ["piano", "đàn pi-a-nô", "🎹"],
+      ["violin", "đàn vi-ô-lông", "🎻"], ["chess", "cờ vua", "♟️"], ["frisbee", "đĩa ném", "🥏"], ["teddy", "gấu bông nhỏ", "🧸"],
+      ["scooter", "xe trượt scooter", "🛴"], ["joystick", "cần điều khiển trò chơi", "🕹️"], ["marbles", "bi ve", "🔮"], ["kazoo", "kèn đồ chơi", "📯"]],
+    transport: [["ambulance", "xe cứu thương", "🚑"], ["tractor", "máy cày", "🚜"], ["subway", "tàu điện ngầm", "🚇"], ["tram", "xe điện", "🚋"],
+      ["canoe", "xuồng", "🛶"], ["firetruck", "xe cứu hỏa", "🚒"], ["van", "xe tải nhỏ", "🚐"], ["parachute", "dù nhảy", "🪂"],
+      ["racecar", "xe đua", "🏎️"], ["sled", "xe trượt tuyết", "🛷"], ["speedboat", "ca nô", "🚤"], ["station", "nhà ga", "🚉"]],
+    nature: [["volcano", "núi lửa", "🌋"], ["desert", "sa mạc", "🏜️"], ["island", "hòn đảo", "🏝️"], ["forest", "khu rừng", "🌲"],
+      ["river", "dòng sông", "🏞️"], ["lightning", "tia chớp", "⚡"], ["tornado", "cơn lốc xoáy", "🌪️"], ["earth", "trái đất", "🌏"],
+      ["planet", "hành tinh", "🪐"], ["comet", "sao chổi", "☄️"], ["fog", "sương mù", "🌫️"], ["rock", "hòn đá", "🪨"], ["cactus", "cây xương rồng", "🌵"],
+      ["sunflower", "hoa hướng dương", "🌻"], ["rose", "hoa hồng", "🌹"], ["tulip", "hoa tulip", "🌷"]],
+    jobs: [["dentist", "nha sĩ", "🦷"], ["nurse", "y tá", "💉"], ["mechanic", "thợ sửa máy", "🧑‍🔧"], ["judge", "thẩm phán", "🧑‍⚖️"],
+      ["fisherman", "ngư dân", "🎣"], ["guard", "lính gác", "💂"], ["detective", "thám tử", "🕵️"], ["baker", "thợ làm bánh", "🥖"],
+      ["programmer", "lập trình viên", "🧑‍💻"], ["magician", "ảo thuật gia", "🪄"], ["postman", "người đưa thư", "📮"], ["photographer", "nhiếp ảnh gia", "📷"],
+      ["dancer", "vũ công", "💃"], ["king", "nhà vua", "🤴"], ["queen", "nữ hoàng", "👸"]],
+    actions: [["laugh", "cười to", "😂"], ["cry", "khóc", "😭"], ["think", "suy nghĩ", "🤔"], ["listen", "lắng nghe", "🎧"], ["look", "nhìn", "👀"],
+      ["kick", "đá bóng", "⚽"], ["throw", "ném", "🤾"], ["skate", "trượt băng", "⛸️"], ["surf", "lướt sóng", "🏄"], ["hug", "ôm", "🤗"],
+      ["whisper", "thì thầm", "🤫"], ["build", "xây dựng", "🏗️"], ["juggle", "tung hứng", "🤹"], ["lift", "nâng lên", "🏋️"], ["row", "chèo thuyền", "🚣"]],
+    feelings: [["excited", "hào hứng", "🤩"], ["proud", "tự hào", "😤"], ["shy", "ngại ngùng", "😳"], ["bored", "chán", "😑"], ["worried", "lo lắng", "😟"],
+      ["calm", "bình tĩnh", "😌"], ["confused", "bối rối", "😕"], ["brave", "dũng cảm", "🦸"], ["lonely", "cô đơn", "😔"], ["silly", "ngộ nghĩnh", "🤪"],
+      ["thirsty", "khát nước", "🥤"], ["nervous", "hồi hộp", "😬"], ["cheerful", "vui tươi", "😄"], ["friendly", "thân thiện", "🤝"], ["curious", "tò mò", "🧐"]],
+    directions: [["north", "phía bắc", "🧭"], ["south", "phía nam", "⏬"], ["east", "phía đông", "🌅"], ["west", "phía tây", "🌇"], ["near", "ở gần", "📍"],
+      ["far", "ở xa", "🔭"], ["under", "ở dưới", "⤵️"], ["over", "ở phía trên", "⤴️"], ["inside", "bên trong", "📦"], ["outside", "bên ngoài", "🏞️"],
+      ["between", "ở giữa hai thứ", "↔️"], ["forward", "tiến lên", "⏩"], ["backward", "lùi lại", "⏪"], ["corner", "góc", "📐"], ["middle", "chính giữa", "🎯"],
+      ["across", "băng qua", "🌉"], ["around", "vòng quanh", "🔁"]]
+  };
+  var have = {};
+  window.TOPICS.forEach(function (t) { t.words.forEach(function (w) { have[w[0]] = 1; }); });
+  window.TOPICS.forEach(function (t) {
+    (MORE[t.id] || []).forEach(function (w) { if (!have[w[0]]) { t.words.push(w); have[w[0]] = 1; } });
+  });
+})();

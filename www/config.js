@@ -24,6 +24,10 @@
       { theme: "volcano", words: 8, floor: 160, bot: [60, 120], bots: 16, chasers: 5, botSpeed: 0.80, bosses: ["fire", "ice"], bossHp: 5, bossRange: 8, movers: 8, gaps: 5 }
     ],
 
+    // ---------- Độ dài từ theo màn [ngắn nhất, dài nhất]: khó dần ----------
+    WORD_LEN: [[3, 5], [4, 6], [4, 6], [5, 7], [5, 8], [6, 9], [6, 10], [7, 12]],
+    WORD_MIN_POOL: 8, // mỗi màn có ít nhất 8 từ để chọn
+
     // ---------- Điểm ghép từ: cộng theo vị trí chữ ----------
     // chữ 1: +1, chữ 2: +3, chữ 3: +4, từ chữ 4 trở đi mỗi chữ hơn chữ trước 1 điểm (cat = 8, frog = 13, apple = 19)
     letterPts: function (i) { return i === 0 ? 1 : i === 1 ? 3 : i + 2; },
@@ -55,7 +59,11 @@
       { over: 65,  name: "Star shield",    vi: "Khiên sao",     aura: { r: 2, dmg: 15, every: 0.5 }, shield: 10 },
       { over: 80,  name: "Chain lightning", vi: "Sét lan",      aura: { r: 3, dmg: 15, every: 0.5 }, shield: 10, chain: { n: 3, r: 6, dmg: 15, every: 0.7 } },
       { over: 100, name: "Comet wings",    vi: "Cánh sao chổi", aura: { r: 3.5, dmg: 20, every: 0.5 }, shield: 8, chain: { n: 4, r: 7, dmg: 20, every: 0.6 }, speed: 1.2 },
-      { over: 130, name: "Star storm",     vi: "Bão sao",       aura: { r: 3.5, dmg: 20, every: 0.5 }, shield: 6, chain: { n: 5, r: 8, dmg: 20, every: 0.5 }, speed: 1.25, nova: { r: 5, dmg: 40, every: 4 } }
+      { over: 130, name: "Star storm",     vi: "Bão sao",       aura: { r: 3.5, dmg: 20, every: 0.5 }, shield: 6, chain: { n: 5, r: 8, dmg: 20, every: 0.5 }, speed: 1.25, nova: { r: 5, dmg: 40, every: 4 } },
+      // vũ khí cuối: roi sét quất mọi bot trong tầm 4 ô; bot ≤ 60 điểm gục ngay, bot khỏe hơn trúng 2 lần mới gục;
+      // boss không bị trừ máu mà bị đẩy lùi 3 ô và tê liệt 1,5 giây
+      { over: 160, name: "Lightning whip", vi: "Roi sét",       aura: { r: 3.5, dmg: 20, every: 0.5 }, shield: 6, chain: { n: 5, r: 8, dmg: 20, every: 0.5 }, speed: 1.25, nova: { r: 5, dmg: 40, every: 4 },
+        whip: { r: 4, kill: 60, every: 1.4, bossPush: 3, bossStun: 1.5 } }
     ],
     BULLET: { dmg: 20, speed: 13, cone: 0.75 }, // mỗi viên trừ 20 điểm của bot; tốc độ (ô/giây); súng tự bắn khi có bot trong góc ±0,75 rad phía trước
 
@@ -76,12 +84,15 @@
 
     // ---------- Bot ----------
     BOT: { chase: 12, maxChasers: 5, // trần chung; mỗi màn còn giới hạn riêng (LEVELS[].chasers)
-           perMinute: 5, cap: 2, respawn: 6, knock: 3, spawnFar: 10, drift: 0.7, roam: 6 },
+           perMinute: 5, cap: 2, respawn: 6, knock: 3, spawnFar: 10, drift: 0.7, roam: 6,
+           dropCool: 1.2, dropNeed: 0.6, dropTtl: 25 },
+    // dropCool: bot làm rơi chữ tối đa 1 lần mỗi 1,2 giây (trừ lúc bị hạ); dropNeed: khi bot không còn chữ đã nhặt,
+    // 60% chữ rơi ra là chữ bé đang cần; dropTtl: chữ rơi tự biến mất sau 25 giây
     // spawnFar: bot mới xuất hiện cách bé ít nhất 10 ô (ngoài màn hình); drift: tỉ lệ lần đi lang thang mà bot chọn hướng về phía bé;
     // roam: khi đã cách bé dưới 6 ô thì bot đi lang thang tự do quanh đó
 
     // ---------- Boss ----------
-    BOSS: { every: 6, warn: 1, drop: 20, zone: 15, speed: 1.6, r: 56, reward: 20, nextWord: 3 },
+    BOSS: { every: 6, warn: 1, drop: 20, zone: 15, speed: 1.6, r: 56, reward: 20, nextWord: 3, stun: 3 }, // stun: boss trúng đòn chữ thì tê liệt 3 giây
 
     // ---------- Bẫy ----------
     TRAP: { boltCycle: 5, boltWarn: 1, boltR: 1.3, spikeCycle: 3, windCool: 2, mudCool: 3 },

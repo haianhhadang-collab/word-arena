@@ -32,9 +32,11 @@
   function wordPool(topicId, level) {
     var t = topicById(topicId);
     var all = t.words.map(function (w) { return w[0]; }).filter(function (w) { return WORDS[w]; });
-    var maxLen = level <= 2 ? 4 : level <= 4 ? 5 : level <= 6 ? 6 : 9;
-    var f = all.filter(function (w) { return w.length <= maxLen; });
-    if (f.length < 5) f = all.slice().sort(function (a, b) { return a.length - b.length; }).slice(0, Math.min(all.length, 6));
+    var B = CFG.WORD_LEN[clamp(level, 1, CFG.WORD_LEN.length) - 1];
+    function off(w) { return w.length < B[0] ? B[0] - w.length : w.length > B[1] ? w.length - B[1] : 0; }
+    var f = all.filter(function (w) { return !off(w); });
+    // chủ đề ít từ đúng độ dài thì lấy thêm các từ có độ dài gần nhất
+    if (f.length < CFG.WORD_MIN_POOL) f = all.slice().sort(function (a, b) { return off(a) - off(b); }).slice(0, Math.min(all.length, CFG.WORD_MIN_POOL));
     return f;
   }
   function wordPts(word) { var s = 0; for (var i = 0; i < word.length; i++) s += CFG.letterPts(i); return s; }
@@ -441,6 +443,7 @@
     if (b.dead) return;
     b.score -= dmg; b.hitT = 0.25;
     this.emit({ k: "dmg", id: b.id, pts: dmg, x: b.x, y: b.y });
+    if (by && by.human) this.botDrop(b, by, b.score <= 0 ? 2 : 1, b.score <= 0);
     if (b.score <= 0) {
       b.dead = true;
       this.removeEnt(b.id);
@@ -448,6 +451,38 @@
       if (by) by.st.bots += 1;
       this.emit({ k: "kill", id: b.id, by: by ? by.id : 0, x: b.x, y: b.y, color: b.color });
     }
+  };
+
+  // Bot làm rơi chữ: trước hết rơi chữ bot đã nhặt (bot mất tiến độ), hết thì rơi chữ bé đang cần hoặc chữ thường
+  World.prototype.botDrop = function (b, by, n, force) {
+    if (!force && b.dropT > this.t) return;
+    b.dropT = this.t + CFG.BOT.dropCool;
+    var chars = [], self = this, pts = [];
+    // gần đó đã có đủ chữ bé đang cần thì rơi chữ khác trong từ của bé, tránh rải cả đống một chữ
+    var nd = by ? this.need(by) : "", rest = by ? by.word.slice(by.prog + 1) : "", haveNear = 0;
+    if (nd) this.letters.forEach(function (l) { if (!l.b && l.ch === nd && Math.hypot(l.x - b.x, l.y - b.y) < 6 * T) haveNear++; });
+    while (n-- > 0) {
+      if (b.prog > 0) { b.prog -= 1; chars.push(b.word.charAt(b.prog)); }
+      else if (nd && Math.random() < CFG.BOT.dropNeed) {
+        if (haveNear < 2) { chars.push(nd); haveNear++; } else chars.push(rest ? rest.charAt(randi(0, rest.length - 1)) : pick(COMMON));
+      }
+      else chars.push(pick(COMMON));
+    }
+    chars.forEach(function (ch) {
+      if (!ch) return;
+      var p = self.dropSpot(b);
+      self.letters.push({ id: self.nextId++, ch: ch, x: p.x, y: p.y, b: 0, ttl: CFG.BOT.dropTtl, drop: 1 });
+      pts.push([Math.round(p.x), Math.round(p.y), ch]);
+    });
+    if (pts.length) this.emit({ k: "botdrop", id: b.id, x: Math.round(b.x), y: Math.round(b.y), pts: pts });
+  };
+  World.prototype.dropSpot = function (b) {
+    for (var k = 0; k < 20; k++) {
+      var a = rand(0, Math.PI * 2), d = rand(1, 2.2) * T, x = b.x + Math.cos(a) * d, y = b.y + Math.sin(a) * d;
+      var tx = Math.floor(x / T), ty = Math.floor(y / T);
+      if (this.walkTile(tx, ty) && this.map.reach[ty * N + tx] >= 0) return { x: x, y: y };
+    }
+    return { x: b.x, y: b.y };
   };
 
   // ---------- Boss ----------
@@ -524,6 +559,9 @@
     for (var i = this.bosses.length - 1; i >= 0; i--) {
       var b = this.bosses[i], best = null, bd = 1e9;
       b.hitT = Math.max(0, b.hitT - dt);
+      // bị roi sét quất: trượt lùi rồi chậm dần
+      if (b.kx || b.ky) { b.x += b.kx * dt; b.y += b.ky * dt; var kf = Math.exp(-5 * dt); b.kx *= kf; b.ky *= kf; if (Math.abs(b.kx) + Math.abs(b.ky) < 8) b.kx = b.ky = 0; }
+      if (b.stun > 0) { b.stun -= dt; b.wordT -= dt; if (b.wordT <= 0) this.bossDrop(b, !!b.word); continue; }
       this.humans().forEach(function (h) {
         if (h.fall > 0) return;
         var dl = Math.hypot(h.x - b.lx, h.y - b.ly);
@@ -552,6 +590,11 @@
       if (b.wordT <= 0) this.bossDrop(b, !!b.word);
     }
   };
+  // Boss bị tấn công: tê liệt một lúc (đứng yên, không ra đòn, đòn đang báo trước bị hủy)
+  World.prototype.stunBoss = function (b, sec) {
+    b.stun = Math.max(b.stun || 0, sec); b.tele = null;
+    this.emit({ k: "bossstun", id: b.id, x: Math.round(b.x), y: Math.round(b.y), t: sec });
+  };
   World.prototype.bossLetter = function (h, l) {
     var b = null; for (var i = 0; i < this.bosses.length; i++) if (this.bosses[i].id === l.b) b = this.bosses[i];
     if (!b) return true;
@@ -565,7 +608,7 @@
     return true;
   };
   World.prototype.bossDamage = function (b, owner) {
-    b.hp -= 1; b.hitT = 0.4;
+    b.hp -= 1; b.hitT = 0.4; this.stunBoss(b, CFG.BOSS.stun);
     this.emit({ k: "bosshit", id: b.id, hp: b.hp, x: b.x, y: b.y });
     if (b.hp <= 0) {
       this.bosses = this.bosses.filter(function (o) { return o !== b; });
@@ -657,6 +700,28 @@
         h.chainT = P.chain.every;
         var list = within(P.chain.r).sort(function (a, b) { return Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y); }).slice(0, P.chain.n);
         if (list.length) { this.emit({ k: "chain", id: h.id, pts: list.map(function (b) { return [Math.round(b.x), Math.round(b.y)]; }) }); list.forEach(function (b) { self.hurtBot(b, P.chain.dmg, h); }); }
+      }
+    }
+    if (P.whip) { // roi sét: quất mọi bot trong tầm; bot khỏe (nhiều điểm) phải trúng 2 lần; boss chỉ bị đẩy lùi và tê liệt
+      h.whipT = (h.whipT || 0) - dt;
+      if (h.whipT <= 0) {
+        var W = P.whip, tg = within(W.r), hb = this.bosses.filter(function (b) { return Math.hypot(b.x - h.x, b.y - h.y) < (W.r + 1.2) * T; });
+        if (tg.length || hb.length) {
+          h.whipT = W.every;
+          var wp = [];
+          tg.forEach(function (b) {
+            wp.push([Math.round(b.x), Math.round(b.y)]);
+            if (b.score <= W.kill || b.whipped) self.hurtBot(b, Math.max(1, b.score), h);
+            else { b.whipped = true; self.hurtBot(b, Math.ceil(b.score / 2), h); }
+          });
+          hb.forEach(function (b) {
+            var d = Math.hypot(b.x - h.x, b.y - h.y) || 1, v = W.bossPush * T * 5;
+            b.kx = (b.x - h.x) / d * v; b.ky = (b.y - h.y) / d * v;
+            self.stunBoss(b, W.bossStun);
+            wp.push([Math.round(b.x), Math.round(b.y)]);
+          });
+          this.emit({ k: "whip", id: h.id, x: Math.round(h.x), y: Math.round(h.y), pts: wp, r: W.r * T });
+        }
       }
     }
     if (P.nova) {
@@ -799,6 +864,9 @@
       }
     }
 
+    // chữ do bot làm rơi: tự biến mất sau một lúc
+    for (i = this.letters.length - 1; i >= 0; i--) { var lt = this.letters[i]; if (lt.ttl != null) { lt.ttl -= dt; if (lt.ttl <= 0) this.letters.splice(i, 1); } }
+
     // nhặt chữ, ô hiệu ứng
     for (i = 0; i < this.ents.length; i++) {
       e = this.ents[i]; if (e.fall > 0) continue;
@@ -845,8 +913,8 @@
           continue;
         }
         var h = e.human ? e : o, b = e.human ? o : e, sx = e.human ? -nx : nx, sy = e.human ? -ny : ny; // (sx,sy): hướng từ bot sang bé
-        if (b.score > h.score) { this.lose(h, pct(h, H.botBig), "bot", true, b.id); this.knock(h, sx, sy, 1.2); b.inv = 0.6; }
-        else { this.lose(h, pct(h, H.botSmall), "bot", true, b.id); this.knock(b, -sx, -sy, CFG.BOT.knock); b.inv = 1; b.ai.path = null; this.knock(h, sx, sy, 0.6); this.emit({ k: "bump", id: b.id, x: b.x, y: b.y }); }
+        if (b.score > h.score) { this.lose(h, pct(h, H.botBig), "bot", true, b.id); this.knock(h, sx, sy, 1.2); b.inv = 0.6; this.botDrop(b, h, 1); }
+        else { this.lose(h, pct(h, H.botSmall), "bot", true, b.id); this.knock(b, -sx, -sy, CFG.BOT.knock); b.inv = 1; b.ai.path = null; this.knock(h, sx, sy, 0.6); this.emit({ k: "bump", id: b.id, x: b.x, y: b.y }); this.botDrop(b, h, 2); }
       }
     }
 
@@ -893,9 +961,9 @@
         return [e.id, e.name, e.color, Math.round(e.x), Math.round(e.y), e.score, e.words, e.inv > 0 ? 1 : 0, e.word, e.prog, e.human ? 1 : 0,
           Math.round(e.face * 100) / 100, self.effTier(e), fxBits(e), Math.round(e.fall * 100) / 100, e.hitT > 0 ? 1 : 0];
       }),
-      l: this.letters.map(function (l) { return [l.id, l.ch, Math.round(l.x), Math.round(l.y), l.b]; }),
+      l: this.letters.map(function (l) { return [l.id, l.ch, Math.round(l.x), Math.round(l.y), l.b, l.drop ? 1 : 0]; }),
       p: this.pads.map(function (p) { return [p.id, p.k, Math.round(p.x), Math.round(p.y)]; }),
-      b: this.bosses.map(function (b) { return [b.id, b.el, Math.round(b.x), Math.round(b.y), b.hp, b.max, b.tele ? [Math.round(b.tele.x), Math.round(b.tele.y), Math.round(b.tele.t * 100) / 100] : 0, b.word, b.got, b.hitT > 0 ? 1 : 0, b.range, Math.round(b.lx), Math.round(b.ly)]; }),
+      b: this.bosses.map(function (b) { return [b.id, b.el, Math.round(b.x), Math.round(b.y), b.hp, b.max, b.tele ? [Math.round(b.tele.x), Math.round(b.tele.y), Math.round(b.tele.t * 100) / 100] : 0, b.word, b.got, b.hitT > 0 ? 1 : 0, b.range, Math.round(b.lx), Math.round(b.ly), b.stun > 0 ? Math.round(b.stun * 10) / 10 : 0]; }),
       j: this.proj.map(function (p) { return [p.id, p.k, p.el || "", Math.round(p.x), Math.round(p.y), Math.round(p.vx), Math.round(p.vy), Math.round(p.r), p.boss || 0]; }),
       z: this.zones.map(function (z) { return [z.id, z.k, Math.round(z.x), Math.round(z.y), Math.round(z.r), Math.round(z.ttl * 10) / 10]; })
     };
@@ -909,9 +977,9 @@
         return { id: a[0], name: a[1], color: a[2], x: a[3], y: a[4], score: a[5], words: a[6], inv: a[7], word: a[8], prog: a[9], human: !!a[10], face: a[11], tierE: a[12],
           fxb: b, fall: a[14], hitT: a[15], r: R };
       }),
-      letters: s.l.map(function (a) { return { id: a[0], ch: a[1], x: a[2], y: a[3], b: a[4] }; }),
+      letters: s.l.map(function (a) { return { id: a[0], ch: a[1], x: a[2], y: a[3], b: a[4], drop: a[5] }; }),
       pads: s.p.map(function (a) { return { id: a[0], k: a[1], x: a[2], y: a[3] }; }),
-      bosses: s.b.map(function (a) { return { id: a[0], el: a[1], x: a[2], y: a[3], hp: a[4], max: a[5], tele: a[6] ? { x: a[6][0], y: a[6][1], t: a[6][2] } : null, word: a[7], got: a[8], hitT: a[9], range: a[10], lx: a[11], ly: a[12] }; }),
+      bosses: s.b.map(function (a) { return { id: a[0], el: a[1], x: a[2], y: a[3], hp: a[4], max: a[5], tele: a[6] ? { x: a[6][0], y: a[6][1], t: a[6][2] } : null, word: a[7], got: a[8], hitT: a[9], range: a[10], lx: a[11], ly: a[12], stun: a[13] }; }),
       proj: s.j.map(function (a) { return { id: a[0], k: a[1], el: a[2], x: a[3], y: a[4], vx: a[5], vy: a[6], r: a[7], boss: a[8] }; }),
       zones: s.z.map(function (a) { return { id: a[0], k: a[1], x: a[2], y: a[3], r: a[4], ttl: a[5] }; })
     };

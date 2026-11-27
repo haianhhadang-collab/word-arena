@@ -202,6 +202,28 @@ h3 { margin: 0 0 6px; font-size: 14px; font-weight: 700; letter-spacing: .08em; 
 .row > * + * { margin-left: 10px; }
 .card .row .btn-main { width: auto; margin-bottom: 0; }
 
+/* ---------- Thử thách nối từ cuối màn ---------- */
+.match-card { width: min(640px, 96vw); }
+.match-sub { margin: 0 0 8px; color: var(--sub); font-size: 15px; text-align: center; }
+.match { position: relative; display: flex; justify-content: space-between; width: 100%; }
+.match-col { display: flex; flex-direction: column; width: 42%; z-index: 1; }
+.match-lines { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+.match-lines line { stroke: var(--gold); stroke-width: 4; stroke-linecap: round; filter: drop-shadow(0 0 4px rgba(255,190,70,.7)); }
+.m-it { min-height: 46px; margin: 3px 0; padding: 4px 12px; display: flex; align-items: center; background: #141A3A; border: 1px solid var(--copper);
+  color: var(--ink); font-size: 18px; font-weight: 800; text-align: left; }
+.m-it.en { justify-content: center; font-family: var(--serif); letter-spacing: .05em; color: #DFF8FF; font-size: 20px; }
+.m-it .pic { font-size: 28px; margin-right: 10px; min-width: 34px; text-align: center; font-family: var(--pix); }
+.m-it .vi { font-size: 16px; color: #E9E2CC; }
+.m-it.sel { background: var(--sel); border-color: var(--sel-line); box-shadow: 0 0 12px rgba(80,210,255,.6); }
+.m-it.ok { background: #143A24; border-color: #4FD88A; color: #CFFFE0; }
+.m-it.bad { background: #4A1620; border-color: #FF6A7A; animation: shake .35s; }
+.match-msg { margin: 8px 0 0; min-height: 22px; color: var(--gold-txt); font-size: 16px; font-weight: 800; text-align: center; }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
+@media (max-height: 460px) {
+  .m-it { min-height: 36px; margin: 2px 0; font-size: 16px; } .m-it.en { font-size: 17px; } .m-it .pic { font-size: 22px; }
+  .match-sub { margin-bottom: 4px; font-size: 13px; }
+}
+
 @media (max-height: 460px) {
   .tag { margin: 4px 0 8px; font-size: 14px; }
   .mi { min-height: 46px; margin-bottom: 3px; } .mi b { font-size: 19px; }
