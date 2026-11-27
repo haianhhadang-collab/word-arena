@@ -6,7 +6,7 @@
   var LETTER_R = 18, PAD_R = 20;
   var ALPHA = "abcdefghijklmnopqrstuvwxyz";
   var COMMON = "aaeeeiioouttnnssrrllddhhcmmpbgfwy";
-  var BOT_NAMES = ["Leo", "Mia", "Ben", "Zoe", "Max", "Lily", "Sam", "Ava", "Tom", "Ella", "Jack", "Ruby", "Finn", "Nora"];
+  var BOT_NAMES = ["Leo", "Mia", "Ben", "Zoe", "Max", "Lily", "Sam", "Ava", "Tom", "Ella", "Jack", "Ruby", "Finn", "Nora", "Kai", "Ivy", "Dan", "Amy", "Ted", "Eva"];
   var COLORS = ["#2B6CEE", "#E0582B", "#2FB67C", "#E64C93", "#8B5CF6", "#E5A50A", "#0EA5A4", "#F07B22", "#5B6B8C", "#C0392B"];
   var ELEMENTS = ["wind", "sand", "mud", "water", "ice", "thunder", "fire"];
   var PAD_KINDS = ["speed", "slow", "knock", "confuse", "p5", "p10", "x2", "x3", "chest"];
@@ -157,7 +157,7 @@
   };
   World.prototype.addBot = function (name) {
     var L = this.L(), self = this;
-    var p = this.randomSpot(function (x, y) { return self.farFromHumans(x, y, 16); });
+    var p = this.randomSpot(function (x, y) { return self.farFromHumans(x, y, CFG.BOT.spawnFar); });
     var e = this.newEnt(false, this.nextId++, name || pick(BOT_NAMES), null, randi(L.bot[0], L.bot[1]), p.x, p.y);
     e.cap = L.bot[1] * CFG.BOT.cap;
     return e;
@@ -367,9 +367,17 @@
         if (d >= 0 && d < 12 && d < best) { best = d; target = pi; }
       }
     }
-    // 3) đi lang thang
+    // 3) đi lang thang; phần lớn các lần, bot chọn chỗ gần bé hơn để bé hay gặp bot trên màn hình
     if (target < 0) {
-      for (var k = 0; k < 60; k++) { var c = randi(0, N * N - 1); if (dist[c] > 4 && dist[c] < 25) { target = c; break; } }
+      var nh = null, nd = 1e9;
+      for (i = 0; i < hs.length; i++) { d = Math.hypot(hs[i].x - e.x, hs[i].y - e.y); if (d < nd) { nd = d; nh = hs[i]; } }
+      var drift = nh && nd > CFG.BOT.roam * T && Math.random() < CFG.BOT.drift, bestS = 1e9;
+      for (var k = 0; k < 80; k++) {
+        var c = randi(0, N * N - 1); if (!(dist[c] > 4 && dist[c] < 30)) continue;
+        if (!drift) { target = c; break; }
+        var sc = Math.hypot((c % N + 0.5) * T - nh.x, (Math.floor(c / N) + 0.5) * T - nh.y) + rand(0, 3) * T;
+        if (sc < bestS) { bestS = sc; target = c; }
+      }
       ai.t = rand(1.5, 3);
     }
     if (target < 0) { ai.path = null; return; }

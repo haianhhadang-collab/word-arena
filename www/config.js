@@ -14,14 +14,14 @@
     // botSpeed: tốc độ bot so với người chơi; bosses: hệ của boss; bossHp: số đòn để hạ mỗi boss; bossRange: tầm đòn (ô);
     // movers: số chướng ngại di động; gaps: số đoạn mép không có hàng rào.
     LEVELS: [
-      { theme: "meadow",  words: 4, floor: 50,  bot: [10, 40],  bots: 4, botSpeed: 0.50, bosses: [],              bossHp: 0, bossRange: 4, movers: 2, gaps: 2 },
-      { theme: "forest",  words: 5, floor: 60,  bot: [15, 50],  bots: 5, botSpeed: 0.54, bosses: ["wind"],        bossHp: 3, bossRange: 4, movers: 3, gaps: 3 },
-      { theme: "desert",  words: 5, floor: 75,  bot: [20, 60],  bots: 5, botSpeed: 0.58, bosses: ["sand"],        bossHp: 3, bossRange: 5, movers: 4, gaps: 3 },
-      { theme: "swamp",   words: 6, floor: 90,  bot: [25, 70],  bots: 6, botSpeed: 0.63, bosses: ["mud"],         bossHp: 4, bossRange: 5, movers: 4, gaps: 3 },
-      { theme: "islands", words: 6, floor: 105, bot: [30, 80],  bots: 6, botSpeed: 0.67, bosses: ["water"],       bossHp: 4, bossRange: 6, movers: 5, gaps: 0 },
-      { theme: "ice",     words: 7, floor: 120, bot: [40, 90],  bots: 7, botSpeed: 0.71, bosses: ["ice"],         bossHp: 5, bossRange: 6, movers: 6, gaps: 4 },
-      { theme: "maze",    words: 7, floor: 140, bot: [50, 100], bots: 7, botSpeed: 0.76, bosses: ["thunder"],     bossHp: 5, bossRange: 7, movers: 7, gaps: 4 },
-      { theme: "volcano", words: 8, floor: 160, bot: [60, 120], bots: 8, botSpeed: 0.80, bosses: ["fire", "ice"], bossHp: 5, bossRange: 8, movers: 8, gaps: 5 }
+      { theme: "meadow",  words: 4, floor: 50,  bot: [10, 40],  bots: 8, botSpeed: 0.50, bosses: [],              bossHp: 0, bossRange: 4, movers: 2, gaps: 2 },
+      { theme: "forest",  words: 5, floor: 60,  bot: [15, 50],  bots: 9, botSpeed: 0.54, bosses: ["wind"],        bossHp: 3, bossRange: 4, movers: 3, gaps: 3 },
+      { theme: "desert",  words: 5, floor: 75,  bot: [20, 60],  bots: 10, botSpeed: 0.58, bosses: ["sand"],        bossHp: 3, bossRange: 5, movers: 4, gaps: 3 },
+      { theme: "swamp",   words: 6, floor: 90,  bot: [25, 70],  bots: 11, botSpeed: 0.63, bosses: ["mud"],         bossHp: 4, bossRange: 5, movers: 4, gaps: 3 },
+      { theme: "islands", words: 6, floor: 105, bot: [30, 80],  bots: 12, botSpeed: 0.67, bosses: ["water"],       bossHp: 4, bossRange: 6, movers: 5, gaps: 0 },
+      { theme: "ice",     words: 7, floor: 120, bot: [40, 90],  bots: 13, botSpeed: 0.71, bosses: ["ice"],         bossHp: 5, bossRange: 6, movers: 6, gaps: 4 },
+      { theme: "maze",    words: 7, floor: 140, bot: [50, 100], bots: 14, botSpeed: 0.76, bosses: ["thunder"],     bossHp: 5, bossRange: 7, movers: 7, gaps: 4 },
+      { theme: "volcano", words: 8, floor: 160, bot: [60, 120], bots: 16, botSpeed: 0.80, bosses: ["fire", "ice"], bossHp: 5, bossRange: 8, movers: 8, gaps: 5 }
     ],
 
     // ---------- Điểm ghép từ: cộng theo vị trí chữ ----------
@@ -70,7 +70,9 @@
     CHEST: { points: 0.45, buff: 0.30, gun: 0.20, ultimate: 0.05, pts: [10, 30], ultimateTime: 15, shieldTime: 5 },
 
     // ---------- Bot ----------
-    BOT: { chase: 12, maxChasers: 5, perMinute: 5, cap: 2, respawn: 8, knock: 3 },
+    BOT: { chase: 12, maxChasers: 5, perMinute: 5, cap: 2, respawn: 6, knock: 3, spawnFar: 10, drift: 0.7, roam: 6 },
+    // spawnFar: bot mới xuất hiện cách bé ít nhất 10 ô (ngoài màn hình); drift: tỉ lệ lần đi lang thang mà bot chọn hướng về phía bé;
+    // roam: khi đã cách bé dưới 6 ô thì bot đi lang thang tự do quanh đó
 
     // ---------- Boss ----------
     BOSS: { every: 6, warn: 1, drop: 20, zone: 15, speed: 1.6, r: 56, reward: 20, nextWord: 3 },
@@ -79,7 +81,7 @@
     TRAP: { boltCycle: 5, boltWarn: 1, boltR: 1.3, spikeCycle: 3, windCool: 2, mudCool: 3 },
 
     // ---------- Marathon ----------
-    MARATHON: { floor: 50, wordsPerMap: 10, firstWave: 300, gap: 300, waveSizes: [1, 2, 3, 4], bots: 6 }
+    MARATHON: { floor: 50, wordsPerMap: 10, firstWave: 300, gap: 300, waveSizes: [1, 2, 3, 4], bots: 12 }
   };
   window.CFG = CFG;
 })();
